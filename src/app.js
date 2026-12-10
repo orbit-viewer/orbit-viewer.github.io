@@ -38,6 +38,7 @@ import { drawLinear, LEFT } from './draw-linear.js'
 import { TAU } from './render.js'
 import { attachZoomPan, attachLinearZoomPan, fracOf, radiusOf } from './interaction.js'
 import { renderTrackPanel } from './ui.js'
+import { withExons } from './exons.js'
 import { attachFeedback } from './feedback.js'
 import { layoutHits, genbankSequence } from './motif.js'
 import { createMotifTools } from './motif-tools.js'
@@ -101,13 +102,15 @@ const annotationCache = new WeakMap() // track -> { chrom, track }
 // Keep features on the displayed chromosome. A single-record file whose name
 // matches nothing (GenBank NC_012920 over a chrM bigWig) shows everything; a
 // multi-chromosome annotation without this chromosome shows nothing.
+const ALL_TRANSCRIPTS_MAX_SPAN = 2e6 // wider windows would need dozens of unreadable rows
 function annotationForChrom(track) {
+  const mode = track.exons === 'all' && genome.view.span > ALL_TRANSCRIPTS_MAX_SPAN ? 'merged' : track.exons
   const hit = annotationCache.get(track)
-  if (hit && hit.chrom === genome.name) return hit.track
+  if (hit && hit.chrom === genome.name && hit.mode === mode) return hit.track
   const mine = track.features.filter((f) => normChrom(f.chrom) === normChrom(genome.name))
   const features = mine.length || new Set(track.features.map((f) => f.chrom)).size > 1 ? mine : track.features
-  const out = { ...track, features }
-  annotationCache.set(track, { chrom: genome.name, track: out })
+  const out = { ...track, features: mode ? withExons(features, mode) : features }
+  annotationCache.set(track, { chrom: genome.name, mode, track: out })
   return out
 }
 
@@ -649,6 +652,7 @@ function rebuildPanel() {
     onYScale: (id, patch, rebuild) => update(setYScale(trackList, id, patch), { rebuild: !!rebuild }),
     onBinCount: (id, n) => update(setBinCount(trackList, id, n)),
     onSmooth: (id, bp) => update(setTrackProp(trackList, id, { smooth: bp })),
+    onExons: (id, v) => update(setTrackProp(trackList, id, { exons: v }), { rebuild: true }),
     onSharpen: (id, v) => update(setTrackProp(trackList, id, { sharpen: v })),
     smoothLabel,
     uniformColors: () => uniform.on,

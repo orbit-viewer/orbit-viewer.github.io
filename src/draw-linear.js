@@ -1,6 +1,6 @@
 // src/draw-linear.js — linear (straight) SVG scene from already-fetched data.
 // Same inputs and hit-test shape as drawScene: bands carry top/bottom (y) instead of radii.
-import { el, text, textScale, onColor, fmtVal, prepareSignalBands, resolveScale, Y_HEADROOM } from './draw.js'
+import { el, text, textScale, onColor, EXON_MIN_PX, haloLabel, fmtVal, prepareSignalBands, resolveScale, Y_HEADROOM } from './draw.js'
 import { ringOwners } from './tracks.js'
 import { rulerTicks, niceStep, visibleSegments } from './render.js'
 import { BASE_VAR } from './signal.js'
@@ -188,11 +188,23 @@ function drawLinearAnnotation(parent, band, genome, theme, x0, w) {
       const strand = f.strand === '+' && !seg.clippedEnd ? '+' : f.strand === '-' && !seg.clippedStart ? '-' : null
       const xa = xOf(seg.rel0, span, x0, w)
       const xb = xOf(seg.rel1, span, x0, w)
-      el('path', { d: featurePath(xa, xb, top, bottom, strand), fill: track.color, stroke: theme.bg, 'stroke-width': outline }, parent)
+      const split = f.exons && xb - xa >= EXON_MIN_PX
+      let d = ''
+      if (split) {
+        const mid = (top + bottom) / 2
+        el('line', { x1: xa, y1: mid, x2: xb, y2: mid, stroke: track.color, 'stroke-width': 1 }, parent)
+        for (const [start, end] of f.exons) {
+          for (const x of visibleSegments({ start, end }, length, vs, span)) {
+            const tip = (strand === '+' && end === f.end) || (strand === '-' && start === f.start) ? strand : null
+            d += featurePath(xOf(x.rel0, span, x0, w), xOf(x.rel1, span, x0, w), top, bottom, tip)
+          }
+        }
+      } else d = featurePath(xa, xb, top, bottom, strand)
+      el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': outline }, parent)
       band.hits.push({ feature: f, rel0: seg.rel0, rel1: seg.rel1, inner: top, outer: bottom })
       const fontSize = Math.min(11, (bottom - top) * 0.8)
       if (fontSize >= 6.5 && f.name.length * fontSize * textScale * 0.58 + 6 <= xb - xa && fontSize * textScale <= bottom - top) {
-        text(parent, f.name, (xa + xb) / 2, (top + bottom) / 2, { 'font-size': fontSize, fill: onColor(track.color), 'text-anchor': 'middle', 'dominant-baseline': 'central' })
+        text(parent, f.name, (xa + xb) / 2, (top + bottom) / 2, { 'font-size': fontSize, ...(split ? haloLabel(theme) : { fill: onColor(track.color) }), 'text-anchor': 'middle', 'dominant-baseline': 'central' })
       }
     }
   }

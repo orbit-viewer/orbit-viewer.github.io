@@ -126,6 +126,16 @@ export function renderTrackPanel(panelEl, trackList, cb) {
         ...(cb.bars() ? [] : [h('div', { className: 'row small' }, 'sharpen', sharpen, sharpenVal)])
       )
     }
+    if (track.exons) {
+      const exons = h('select', { title: 'How genes with several transcripts are drawn' },
+        h('option', { value: 'merged', textContent: 'exons: all merged' }),
+        h('option', { value: 'main', textContent: 'exons: main transcript' }),
+        h('option', { value: 'all', textContent: 'exons: every transcript (under 2 Mb)' }),
+        h('option', { value: 'off', textContent: 'exons: hidden' }))
+      exons.value = track.exons
+      exons.addEventListener('change', () => cb.onExons(track.id, exons.value))
+      card.append(h('div', { className: 'row small' }, exons))
+    }
     adv.append(opts)
     card.append(adv)
     panelEl.append(card)

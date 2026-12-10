@@ -57,6 +57,11 @@ export function onColor(hex) {
   return lum > 150 ? '#111' : '#fff'
 }
 
+// Too narrow to show gaps: draw the gene as one block.
+export const EXON_MIN_PX = 14
+// A name over exons and introns needs its own outline to stay readable.
+export const haloLabel = (theme) => ({ fill: theme.fg, stroke: theme.bg, 'stroke-width': 2.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' })
+
 export const fmtVal = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(1) : v.toPrecision(2))
 
 // data: Map(trackId -> { bins } | { plusBins, minusBins }) for signal tracks.
@@ -256,7 +261,17 @@ function drawAnnotation(parent, band, genome, theme) {
     for (const seg of visibleSegments(f, length, vs, span)) {
       // Arrow tip only when the tip end is really the feature end.
       const strand = f.strand === '+' && !seg.clippedEnd ? '+' : f.strand === '-' && !seg.clippedStart ? '-' : null
-      const d = arcPath(seg.rel0, seg.rel1, span, inner, outer, strand)
+      const split = f.exons && ((seg.rel1 - seg.rel0) / span) * TAU * mid >= EXON_MIN_PX
+      let d = ''
+      if (split) {
+        el('path', { d: arcPath(seg.rel0, seg.rel1, span, mid - 0.5, mid + 0.5), fill: track.color }, parent)
+        for (const [start, end] of f.exons) {
+          for (const x of visibleSegments({ start, end }, length, vs, span)) {
+            const tip = (strand === '+' && end === f.end) || (strand === '-' && start === f.start) ? strand : null
+            d += arcPath(x.rel0, x.rel1, span, inner, outer, tip)
+          }
+        }
+      } else d = arcPath(seg.rel0, seg.rel1, span, inner, outer, strand)
       el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6 }, parent)
       band.hits.push({ feature: f, rel0: seg.rel0, rel1: seg.rel1, inner, outer })
 
@@ -267,7 +282,7 @@ function drawAnnotation(parent, band, genome, theme) {
         const [x, y] = polar(mid, a)
         const t = text(parent, f.name, x, y, {
           'font-size': fontSize,
-          fill: onColor(track.color),
+          ...(split ? haloLabel(theme) : { fill: onColor(track.color) }),
           'text-anchor': 'middle',
           'dominant-baseline': 'central',
           transform: `rotate(${uprightRotation(a)} ${x} ${y})`,
