@@ -1,6 +1,6 @@
 <h1><img src="logo.svg" alt="OrbiT" height="56" /></h1>
 
-Interactive viewer for small circular genomes (mitochondria first), built around strand-specific PRO-seq style signal. It has a circular view and a linear view of the same data. Everything runs locally in your browser: no upload, no backend.
+A free genome viewer that runs in your browser, with circular and linear views of the same data. It is built around strand-specific PRO-seq style signal and handles everything from mitochondrial genomes to human chromosomes, with gene annotations and a motif finder. Your data files are never uploaded.
 
 **Try it online:** <https://orbit-viewer.github.io/> (nothing to install). Or run it locally, below.
 
@@ -61,7 +61,7 @@ The DNA comes from the assembly you loaded with **Fetch annotation…** (downloa
 ## Find your way around
 
 - **Circular view** (default). bp 1 is marked, at 12 o'clock in the full view, and bp increases clockwise (hint in the centre). A live readout shows the position under the cursor, with the gene name when over one. When zoomed, a minimap at top left shows the current window as a highlighted arc; click it to jump.
-- **Linear view**. Press `v` or use the header toggle. Ruler on top, tracks stacked below, strand pairs mirrored about a centre line. Panning and zooming stop at both sequence ends; to look across the join of a circular genome, use the circular view. Position is kept when you switch views (a window that crosses the join moves to fit inside the ends).
+- **Linear view**. Press `v` or use **View** in the header. Ruler on top, tracks stacked below, strand pairs mirrored about a centre line. Panning and zooming stop at both sequence ends; to look across the join of a circular genome, use the circular view. Position is kept when you switch views (a window that crosses the join moves to fit inside the ends).
 
 | Action | Effect |
 | --- | --- |
@@ -99,7 +99,7 @@ Each track card has visibility, colour, order (drag the `⠿` handle or use ↑/
 
 ## Export and sessions
 
-- **Dark mode / Light mode** (header button) follows the system setting until clicked, then remembers your choice. Exports use the current mode.
+- **Dark mode / Light mode** (under **View**) follows the system setting until clicked, then remembers your choice. Exports use the current mode.
 - **SVG**, **PNG** (3x), or **HTML**: a single self-contained file with the current view inlined, easy to share.
 - **Save session / Load session** stores the view and track settings as JSON (not the data). Load the session, then open the same data files; tracks are matched by name, in either order.
 
