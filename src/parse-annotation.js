@@ -1,3 +1,5 @@
+import { exonCollector } from './exons.js'
+
 // Annotation parsers. All return { chrom, name, start, end, strand, type } with
 // 0-based half-open coordinates. end < start marks a feature that wraps the origin.
 
@@ -87,17 +89,19 @@ export function parseGtf(text) {
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith('#'))
   const rows = lines.map(gtfRow)
-  const genes = rows.filter((f) => f.type === 'gene')
-  if (genes.length) return genes
+  const exons = exonCollector()
+  lines.forEach((line) => exons.add(line))
+  const genes = rows.flatMap((f, i) => (f.type === 'gene' ? [{ ...f, key: `${f.chrom}\t${exons.id(lines[i])}` }] : []))
+  if (genes.length) return exons.attach(genes)
   const merged = new Map()
   const loose = []
   rows.forEach((row, i) => {
     if (SKIP_TYPES.includes(row.type)) return
     const id = attrValue(lines[i].split('\t')[8], 'gene_id')
-    if (id) mergeByGene(merged, id, row)
+    if (id) mergeByGene(merged, id, { ...row, key: `${row.chrom}\t${id}` })
     else loose.push(row)
   })
-  return [...merged.values(), ...loose]
+  return [...exons.attach([...merged.values()]), ...loose]
 }
 
 // Whole-genome GTF from an async iterable of lines (a 1.5M-line file never sits
@@ -106,18 +110,22 @@ export function parseGtf(text) {
 export async function parseGtfLines(lines) {
   const genes = []
   const merged = new Map()
+  const exons = exonCollector()
   for await (const line of lines) {
     if (!line || line[0] === '#') continue
     const type = line.split('\t', 3)[2]
+    if (type === 'exon' || type === 'mRNA') exons.add(line)
     if (type !== 'gene' && type !== 'transcript') continue
+    exons.add(line)
     const row = gtfRow(line)
+    const id = exons.id(line) ?? row.name
     if (type === 'gene') {
-      genes.push(row)
+      genes.push({ ...row, key: `${row.chrom}\t${id}` })
       continue
     }
-    mergeByGene(merged, attrValue(line.split('\t')[8], 'gene_id') ?? row.name, row)
+    mergeByGene(merged, id, { ...row, key: `${row.chrom}\t${id}` })
   }
-  return genes.length ? genes : [...merged.values()]
+  return exons.attach(genes.length ? genes : [...merged.values()])
 }
 
 // GenBank flat file. Locations: a..b, complement(...), join(a..b,c..d). A join

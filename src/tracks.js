@@ -78,6 +78,7 @@ export function createAnnotationTrack({ name, features, color = '#888888' }) {
     strand: 'unstranded',
     features: features.map((f, i) => ({ ...f, lane: lanes[i] })),
     laneCount,
+    ...(features.some((f) => f.transcripts) ? { exons: 'merged' } : {}), // how to draw them
     color,
     visible: true,
     order: 0,

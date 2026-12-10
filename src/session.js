@@ -3,7 +3,7 @@
 // what to fetch again (annotation assembly or accession, motifs) and which files to ask for.
 import { setView } from './genome.js'
 
-const KEYS = ['color', 'colorMinus', 'visible', 'weight', 'yScale', 'binCount', 'order', 'smooth', 'sharpen', 'group']
+const KEYS = ['color', 'colorMinus', 'visible', 'weight', 'yScale', 'binCount', 'order', 'smooth', 'sharpen', 'group', 'exons']
 // What identifies a track: how it was made. `files`: signal; `file` / `source`: annotation; `motif`.
 const ORIGIN = ['files', 'file', 'source', 'motif']
 
