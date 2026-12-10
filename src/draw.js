@@ -151,7 +151,7 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
 
   const owners = ringOwners(tracks)
   scene.bands = computeTrackBands(owners, { minRadius: minRadius + 34, maxRadius, bandGap: 4 })
-  const ys = ySettings?.bars ? { ...ySettings, shared: false } : ySettings || {}
+  const ys = ySettings || {}
 
   const { bandMax, sharedMax } = prepareSignalBands(scene.bands, tracks, data)
   scene.bandMax = bandMax
@@ -232,7 +232,7 @@ export const Y_HEADROOM = 1.2
 export function resolveScale(band, ys, sharedMax, bandMax) {
   let { lo, hi } = band.rawScale
   if (band.track.yScale.mode !== 'fixed') {
-    const m = (ys.shared ? sharedMax : ys.locked?.get(band.track.id) ?? bandMax.get(band.track.id)) * Y_HEADROOM
+    const m = (ys.shared ? ys.sharedLock ?? sharedMax : ys.locked?.get(band.track.id) ?? bandMax.get(band.track.id)) * Y_HEADROOM
     const f = ys.factor || 1
     lo = lo < 0 || band.mirrored ? -m / f : 0
     hi = m / f

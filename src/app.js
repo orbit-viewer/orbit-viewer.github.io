@@ -70,7 +70,7 @@ const NT_MAX_SPAN = 4000 // area style: windows up to this many bp show every nu
 // Global Y controls: shared symmetric max, zoom factor, locked autoscale. `bars` is the default
 // style (Gaussian bars); off = area outline. Bars, linear: unit = one read's score per track;
 // gain = held pt-per-density (a = fit the current view, f = fixed read height); fit = refit on the next draw.
-const ySettings = { shared: false, factor: 1, locked: null, bars: true, readGain: false, unit: new Map(), gain: new Map(), fit: false }
+const ySettings = { shared: false, sharedOther: false, sharedLock: null, factor: 1, locked: null, bars: true, readGain: false, unit: new Map(), gain: new Map(), fit: false }
 const loneStrand = new Map() // trackId -> { key, side, file } for unpaired strand files, so a later opposite file can join them
 const bigWigHandles = new Map() // trackId -> makeHandle(): { chromSizes, single } | { chromSizes, plus, minus }, each side an opened file
 
@@ -212,7 +212,7 @@ async function render() {
   stickHeader()
   overlay.replaceChildren()
   $('empty').style.display = trackList.length ? 'none' : 'flex'
-  const flags = [!ySettings.bars && ySettings.shared && 'shared Y', (ySettings.locked || ySettings.gain.size) && 'Y held', ySettings.readGain && 'fixed read height', ySettings.factor !== 1 && `Y ×${ySettings.factor.toFixed(2)}`].filter(Boolean)
+  const flags = [ySettings.shared && 'same Y axis', (ySettings.locked || ySettings.sharedLock || (!ySettings.shared && ySettings.gain.size)) && 'Y held', ySettings.readGain && 'fixed read height', ySettings.factor !== 1 && `Y ×${ySettings.factor.toFixed(2)}`].filter(Boolean)
   status.textContent = [isFullView(genome) ? '' : `${Math.round(genome.view.span).toLocaleString('en-US')} bp window`, ...flags].filter(Boolean).join(' · ')
   syncGlobals()
   if (afterRender) { const f = afterRender; afterRender = null; f() }
@@ -228,12 +228,11 @@ function syncGlobals() {
   $('g-smooth').value = sig[0].smooth
   $('g-smooth-v').textContent = smoothLabel(sig[0].smooth)
   $('g-bars').checked = ySettings.bars
-  $('g-sharpen').parentElement.hidden = ySettings.bars // sharpen and shared Y only apply to the area style
-  $('g-shared').parentElement.hidden = ySettings.bars
+  $('g-sharpen').parentElement.hidden = ySettings.bars // sharpen only applies to the area style
   $('g-sharpen').value = sig[0].sharpen
   $('g-sharpen-v').textContent = sig[0].sharpen ? `${sig[0].sharpen}%` : 'off'
   $('g-shared').checked = ySettings.shared
-  $('g-lock').checked = !!ySettings.locked || ySettings.gain.size > 0
+  $('g-lock').checked = ySettings.shared ? !!ySettings.sharedLock : !!ySettings.locked || ySettings.gain.size > 0
   $('g-uniform').checked = uniform.on
   $('g-plus').value = uniform.plus
   $('g-minus').value = uniform.minus
@@ -345,8 +344,9 @@ function setHandle(id, handle) {
 }
 
 // PRO-seq default: first stranded pair turns on one shared Y range across samples (area style).
+// `shared` is the current style's choice, `sharedOther` the other style's.
 function shareYForFirstPair() {
-  if (!trackList.some((t) => t.strand === 'paired')) ySettings.shared = true
+  if (!trackList.some((t) => t.strand === 'paired')) ySettings[ySettings.bars ? 'sharedOther' : 'shared'] = true
 }
 
 // ---- manual strand merge ----
@@ -573,6 +573,7 @@ function applyPendingSession() {
   if (!session) return
   if (session.mode) { const m = session.mode; delete session.mode; setMode(m) } // once
   if (session.uniform) { Object.assign(uniform, session.uniform); delete session.uniform } // once
+  if (session.sameY) { setShared(!!session.sameY[ySettings.bars ? 'bars' : 'area']); ySettings.sharedOther = !!session.sameY[ySettings.bars ? 'area' : 'bars']; delete session.sameY } // once
   if (session.text) { applyTextStyle(session.text); delete session.text } // once
   if (genome) {
     for (const s of session.tracks) if (s.motif && !trackList.some((t) => sameTrack(s, t))) addMotifTrack(s.motif)
@@ -619,7 +620,7 @@ $('session-choose').addEventListener('click', () => $('file-input').click())
 $('session-close').addEventListener('click', () => $('session-dialog').close())
 
 function saveSession() {
-  const blob = new Blob([JSON.stringify(captureSession(genome, trackList, mode, uniform, { ...motifTools.source(), text: { ...textStyle } }), null, 2)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify(captureSession(genome, trackList, mode, uniform, { ...motifTools.source(), text: { ...textStyle }, sameY: { bars: ySettings.bars ? ySettings.shared : ySettings.sharedOther, area: ySettings.bars ? ySettings.sharedOther : ySettings.shared } }), null, 2)], { type: 'application/json' })
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${genome?.name ?? 'orbit'}_session.json` })
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
@@ -886,7 +887,8 @@ function setMode(next) {
   $('pos').textContent = ''
   requestRender()
 }
-const toggleStyle = () => { ySettings.bars = !ySettings.bars; ySettings.gain.clear(); rebuildPanel(); requestRender() }
+const setShared = (on) => { ySettings.shared = on; ySettings.sharedLock = null; requestRender() }
+const toggleStyle = () => { ySettings.bars = !ySettings.bars; [ySettings.shared, ySettings.sharedOther] = [ySettings.sharedOther, ySettings.shared]; ySettings.sharedLock = null; ySettings.gain.clear(); rebuildPanel(); requestRender() }
 const toggleMode = () => setMode(mode === 'linear' ? 'circular' : 'linear')
 $('mode-btn').addEventListener('click', toggleMode)
 const KEYS = {
@@ -899,6 +901,12 @@ const KEYS = {
   y: () => {
     ySettings.locked = null
     ySettings.gain.clear()
+    if (ySettings.shared) { // hold the one common range
+      ySettings.sharedLock = null
+      afterRender = () => { ySettings.sharedLock = Math.max(0, ...scene.bandMax.values()) || null; requestRender() }
+      requestRender()
+      return
+    }
     if (ySettings.bars && mode === 'linear') { ySettings.fit = true; requestRender(); return } // refit on the next draw
     afterRender = () => { ySettings.locked = new Map(scene.bandMax); requestRender() }
     requestRender()
@@ -911,9 +919,8 @@ const KEYS = {
   ArrowLeft: (e) => (genome = panBy(genome, -genome.view.span * (e.shiftKey ? 0.5 : 0.125)), requestRender()),
   ArrowUp: () => KEYS[']'](),
   ArrowDown: () => KEYS['['](),
-  p: () => { if (!ySettings.bars) { ySettings.shared = !ySettings.shared; requestRender() } },
-  Y: () => { ySettings.locked = null; ySettings.gain.clear(); requestRender() },
-  p: () => { if (!ySettings.bars) { ySettings.shared = !ySettings.shared; requestRender() } },
+  Y: () => { ySettings.sharedLock = null; ySettings.locked = null; ySettings.gain.clear(); requestRender() },
+  p: () => setShared(!ySettings.shared),
   s: () => patchSignals((t) => ({ smooth: stepSmooth(t.smooth, false) })),
   S: () => patchSignals((t) => ({ smooth: stepSmooth(t.smooth, true) })),
   k: () => { if (!ySettings.bars) patchSignals((t) => ({ sharpen: clamp(t.sharpen - 10, 0, 100) })) },
@@ -945,7 +952,7 @@ for (const side of ['plus', 'minus']) {
     requestRender()
   })
 }
-$('g-shared').addEventListener('change', (e) => { ySettings.shared = e.target.checked; requestRender() })
+$('g-shared').addEventListener('change', (e) => setShared(e.target.checked))
 $('g-bars').addEventListener('change', toggleStyle)
 $('g-lock').addEventListener('change', (e) => (e.target.checked ? KEYS.y() : KEYS.Y()))
 $('g-ydown').addEventListener('click', KEYS['['])
