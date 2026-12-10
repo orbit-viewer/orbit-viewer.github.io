@@ -4,7 +4,7 @@ title: "OrbiT"
 abstract: "Interactive viewer for small circular genomes (mitochondria first) with strand-specific PRO-seq style signal."
 type: software
 authors:
-  - family-names: Aktay
+  - family-names: Aktay-Kiselman
     given-names: Serhat
 version: 1.0.0
 date-released: "2026-10-16"
