@@ -39,6 +39,8 @@ import { TAU } from './render.js'
 import { attachZoomPan, attachLinearZoomPan, fracOf, radiusOf } from './interaction.js'
 import { renderTrackPanel } from './ui.js'
 import { attachFeedback } from './feedback.js'
+import { layoutHits, genbankSequence } from './motif.js'
+import { createMotifTools } from './motif-tools.js'
 import { exportSvg, exportPng, exportHtml } from './export.js'
 import { captureSession, parseSession, applySessionTracks, applySessionView } from './session.js'
 
@@ -75,11 +77,12 @@ const bigWigHandles = new Map() // trackId -> makeHandle(): { chromSizes, single
 // ---- helpers ---------------------------------------------------------------
 
 let errorTimer
-function showError(message) {
+// `keep` leaves the message up until the next one (progress of a long job).
+function showError(message, keep = false) {
   errorBanner.textContent = message
   errorBanner.style.display = 'block'
   clearTimeout(errorTimer)
-  errorTimer = setTimeout(() => { errorBanner.style.display = 'none' }, 6000)
+  if (!keep) errorTimer = setTimeout(() => { errorBanner.style.display = 'none' }, 6000)
 }
 
 function theme() {
@@ -180,7 +183,10 @@ async function render() {
   const height = scroller.clientHeight // the window, not the svg: the svg grows when tracks don't fit
   const { start, span } = genome.view
   const visible = applyUniformColors(visibleTracksInOrder(trackList), uniform)
-    .map((t) => (t.type === 'annotation' ? layoutAnnotation(annotationForChrom(t), start, span, genome.length, plotLength()) : t))
+    .map((t) => {
+      if (t.motif) return motifLayout(t)
+      return t.type === 'annotation' ? layoutAnnotation(annotationForChrom(t), start, span, genome.length, plotLength()) : t
+    })
   const autoBins = mode === 'linear'
     ? Math.max(180, Math.min(4000, Math.round((width - LEFT) / (ySettings.bars ? 1 : 2)))) // bars: one bin per pt, smoothed in pt
     : Math.max(180, Math.min(2000, Math.round((TAU * (Math.min(width, height) / 2 - 48)) / 2.5)))
@@ -250,6 +256,40 @@ function addAnnotationTrack(name, features) {
     genome = resetView(createGenome(len, first))
     genomeDerived = true
   }
+}
+
+// ---- motif finder ----
+
+const MOTIF_COLORS = ['#7b3294', '#008837', '#d95f02', '#1b9e77', '#c51b7d']
+const motifTools = createMotifTools({
+  addMotif: (motif) => {
+    if (!genome) return showError('Load a file or an annotation first.')
+    if (trackList.some((t) => t.motif === motif)) return showError(`${motif} is already shown.`)
+    const color = MOTIF_COLORS[trackList.filter((t) => t.motif).length % MOTIF_COLORS.length]
+    update(addTrack(trackList, { ...createAnnotationTrack({ name: motif, features: [], color }), motif }), { rebuild: true })
+  },
+  // A FASTA or GenBank file can be the first thing loaded: size the view from it.
+  addSequences: (map) => {
+    if (genome && !genomeDerived) return
+    const [name, seq] = [...map][0]
+    if (!genome) genome = resetView(createGenome(seq.length, name))
+  },
+  redraw: () => requestRender(),
+  notify: showError,
+})
+
+function motifLayout(track) {
+  const hits = motifTools.hitsFor(track.motif, genome.name, genomeDerived ? null : genome.length)
+  if (!hits) return { ...track, laneCount: 2, features: [] }
+  // Forward strand on top in the linear view, outside in the circular one.
+  return layoutHits(track, hits, genome.name, { ...genome.view, length: genome.length, plotPx: plotLength(), plusLane: mode === 'linear' ? 0 : 1 })
+}
+
+// Keep the DNA of a GenBank record for the motif finder.
+function useGenBankSequence(text, features) {
+  const seq = genbankSequence(text)
+  const name = features[0]?.chrom
+  if (seq && name) motifTools.setRecords(new Map([[name, seq]]), { circular: /^LOCUS.*\bcircular\b/m.test(text), label: `${name} (GenBank)` })
 }
 
 async function openEntry(entry) {
@@ -332,6 +372,9 @@ async function handleFiles(files) {
   const bigwigs = files.filter((f) => SIGNAL_EXT.test(f.name))
   const annotations = files.filter((f) => /\.(bed|gtf|gff3?|gbk?|gbff|genbank)$/i.test(f.name))
   const known = new Set([...bigwigs, ...annotations])
+  const fastas = files.filter((f) => /\.(fa|fasta|fna)(\.gz)?$/i.test(f.name))
+  for (const f of fastas) await motifTools.loadFasta(f)
+  for (const f of fastas) known.add(f)
   for (const f of files) if (!known.has(f)) showError(`"${f.name}" isn't a signal (.bw/.bedGraph) or annotation (.bed/.gtf/.gff) file.`)
 
   // An opposite-strand file opened earlier pairs with a new one: pull the old file back in and drop its track.
@@ -357,9 +400,11 @@ async function handleFiles(files) {
   }
   for (const file of annotations) {
     try {
-      const features = parseAnnotation(await file.text(), file.name)
+      const text = await file.text()
+      const features = parseAnnotation(text, file.name)
       if (!features.length) throw new Error('no features found')
       addAnnotationTrack(file.name, features)
+      if (/\.(gb|gbk|gbff|genbank)$/i.test(file.name)) useGenBankSequence(text, features)
     } catch (err) {
       showError(`Couldn't parse "${file.name}": ${err.message}`)
     }
@@ -460,6 +505,7 @@ async function fetchAnnotation() {
       const [label, url] = genomeEntry
       showError(`Downloading ${label}…`)
       addAnnotationTrack(`${q}.gtf`, await loadGenome(label, url))
+      motifTools.setAssembly(q)
       showError(`Loaded ${label}`)
       updateChromList()
       rebuildPanel()
@@ -477,10 +523,11 @@ async function fetchAnnotation() {
       id = await pickRecord(ids.map((i) => sum[i]))
       if (!id) return
     }
-    const text = await (await ncbi(`efetch.fcgi?db=nuccore&id=${encodeURIComponent(id)}&rettype=gb&retmode=text`)).text()
+    const text = await (await ncbi(`efetch.fcgi?db=nuccore&id=${encodeURIComponent(id)}&rettype=gbwithparts&retmode=text`)).text()
     const features = parseGenBank(text)
     if (!features.length) throw new Error('no features found')
     addAnnotationTrack(`${features[0].chrom}.gb`, features)
+    useGenBankSequence(text, features)
     showError(`Loaded ${text.match(/^DEFINITION\s+(.*)$/m)?.[1] ?? features[0].chrom}`)
     updateChromList()
     rebuildPanel()
@@ -549,7 +596,7 @@ function rebuildPanel() {
     onOverlay: (id, otherId) => {
       const other = trackList.find((t) => t.id === otherId)
       const size = other?.group ? trackList.filter((t) => t.group === other.group).length : 1
-      if (other && size >= 2 && !confirm(`${size + 1} overlaid samples on one ring can be hard to read — continue?`)) return rebuildPanel()
+      if (other && size >= 2 && !confirm(`${size + 1} overlaid samples on one track can be hard to read — continue?`)) return rebuildPanel()
       update(setOverlay(trackList, id, otherId), { rebuild: true })
     },
   })
@@ -585,6 +632,7 @@ function describe(loc) {
     const hit = (band.hits || []).find((h) => loc.r >= h.inner && loc.r <= h.outer && rel >= h.rel0 && rel <= h.rel1)
     if (!hit) return { text: `${band.track.name}\n${pos}`, feature: null }
     const f = hit.feature
+    if (f.tip) return { text: f.tip, feature: f }
     const len = f.end >= f.start ? f.end - f.start : f.end + genome.length - f.start
     return {
       text: `${f.name}${f.strand ? ` (${f.strand})` : ''}\n${f.start + 1}–${f.end}  ·  ${len.toLocaleString('en-US')} bp${f.type && f.type !== 'feature' ? `\n${f.type}` : ''}`,
@@ -608,7 +656,7 @@ function describe(loc) {
 // Gene (or other feature) covering a position, from any visible annotation track.
 function featureAt(bp) {
   for (const t of visibleTracksInOrder(trackList)) {
-    if (t.type !== 'annotation') continue
+    if (t.type !== 'annotation' || t.motif) continue
     const hit = annotationForChrom(t).features.find((f) => (f.end >= f.start ? bp >= f.start && bp < f.end : bp >= f.start || bp < f.end))
     if (hit) return hit
   }
@@ -681,7 +729,7 @@ const searchList = $('search-list')
 function searchFeatures(q) {
   q = q.toLowerCase()
   const hits = []
-  for (const t of trackList) if (t.type === 'annotation') for (const f of t.features) {
+  for (const t of trackList) if (t.type === 'annotation' && !t.motif) for (const f of t.features) {
     const n = f.name.toLowerCase()
     if (n.startsWith(q)) hits.push([0, f])
     else if (n.includes(q)) hits.push([1, f])
@@ -736,8 +784,24 @@ chromSelect.addEventListener('change', () => {
 // Export: one button, a short list of formats.
 const exportMenu = $('export-menu')
 const closeExportMenu = () => { exportMenu.hidden = true; $('export-btn').setAttribute('aria-expanded', 'false') }
+const toolsMenu = $('tools-menu')
+const closeToolsMenu = () => { toolsMenu.hidden = true; $('tools-btn').setAttribute('aria-expanded', 'false') }
+$('tools-btn').addEventListener('click', (e) => {
+  e.stopPropagation()
+  closeExportMenu()
+  toolsMenu.hidden = !toolsMenu.hidden
+  $('tools-btn').setAttribute('aria-expanded', String(!toolsMenu.hidden))
+})
+document.addEventListener('click', closeToolsMenu)
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeToolsMenu())
+toolsMenu.addEventListener('click', (e) => {
+  const tool = e.target.closest('[data-tool]')?.dataset.tool
+  closeToolsMenu()
+  if (tool === 'motif') motifTools.open()
+})
 $('export-btn').addEventListener('click', (e) => {
   e.stopPropagation()
+  closeToolsMenu()
   exportMenu.hidden = !exportMenu.hidden
   $('export-btn').setAttribute('aria-expanded', String(!exportMenu.hidden))
 })

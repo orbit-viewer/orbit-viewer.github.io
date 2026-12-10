@@ -9,14 +9,15 @@ export const relAtX = (x, span, x0, w) => ((x - x0) / w) * span
 // Vertical stack of bands between top and bottom. Annotation bands take a fixed
 // height per lane; signal bands share the rest by weight (at least minSignal px each).
 // Together, annotation bands take at most annotationShare of the height (all of it
-// without signal tracks); past that, lanes get thinner.
+// without signal tracks); past that, lanes get thinner. The thickness slider
+// (weight, default 0.6 for annotation) then scales each one.
 export function computeLinearBands(tracks, { top, bottom, gap = 6, lane = 20, minSignal = 60, annotationShare = 0.3 }) {
   const fixed = tracks.map((t) => (t.type === 'annotation' ? (t.laneCount || 1) * lane + 4 : 0))
   const flex = tracks.filter((t) => t.type !== 'annotation')
   const wanted = fixed.reduce((a, b) => a + b, 0)
   const room = flex.length ? (bottom - top) * annotationShare : bottom - top - gap * tracks.length
   const shrink = wanted > room ? Math.max(0, room) / wanted : 1
-  fixed.forEach((h, i) => { fixed[i] = h * shrink })
+  fixed.forEach((h, i) => { fixed[i] = h * shrink * ((tracks[i].weight || 0.6) / 0.6) })
   const flexWeight = flex.reduce((s, t) => s + (t.weight || 1), 0)
   const used = fixed.reduce((a, b) => a + b, 0) + gap * tracks.length
   const free = Math.max(minSignal * flex.length, bottom - top - used)
