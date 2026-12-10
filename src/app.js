@@ -495,7 +495,10 @@ async function loadGenome(label, url) {
     .pipeThrough(new TextDecoderStream())
   async function* lines() {
     let tail = ''
-    for await (const chunk of text) {
+    // Not `for await (… of text)`: Safari cannot iterate a stream that way.
+    const reader = text.getReader()
+    for (let r = await reader.read(); !r.done; r = await reader.read()) {
+      const chunk = r.value
       const parts = (tail + chunk).split('\n')
       tail = parts.pop()
       showError(`Reading ${label}… ${(got / 1e6).toFixed(0)}${total ? ` / ${(total / 1e6).toFixed(0)}` : ''} MB`)
