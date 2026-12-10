@@ -400,12 +400,26 @@ const GENOMES = {
   hs1: ['Human T2T CHM13v2 (UCSC ncbiRefSeq)', 'https://hgdownload.soe.ucsc.edu/goldenPath/hs1/bigZips/genes/hs1.ncbiRefSeq.gtf.gz'],
   mm39: ['Mouse GRCm39 (Ensembl 113)', `${ENS}/release-113/gtf/mus_musculus/Mus_musculus.GRCm39.113.gtf.gz`],
   mm10: ['Mouse GRCm38 (Ensembl 102)', `${ENS}/release-102/gtf/mus_musculus/Mus_musculus.GRCm38.102.gtf.gz`],
+  canFam6: ['Dog canFam6 / Dog10K_Boxer_Tasha (UCSC ncbiRefSeq)', 'https://hgdownload.soe.ucsc.edu/goldenPath/canFam6/bigZips/genes/ncbiRefSeq.gtf.gz'],
   dm6: ['Drosophila BDGP6 (Ensembl 113)', `${ENS}/release-113/gtf/drosophila_melanogaster/Drosophila_melanogaster.BDGP6.46.113.gtf.gz`],
   ce11: ['C. elegans WBcel235 (Ensembl 113)', `${ENS}/release-113/gtf/caenorhabditis_elegans/Caenorhabditis_elegans.WBcel235.113.gtf.gz`],
   danrer11: ['Zebrafish GRCz11 (Ensembl 113)', `${ENS}/release-113/gtf/danio_rerio/Danio_rerio.GRCz11.113.gtf.gz`],
   sacCer3: ['S. cerevisiae R64-1-1 (Ensembl 113)', `${ENS}/release-113/gtf/saccharomyces_cerevisiae/Saccharomyces_cerevisiae.R64-1-1.113.gtf.gz`],
 }
 GENOMES.saccer3 = GENOMES.sacCer3
+GENOMES.canfam6 = GENOMES.canFam6
+
+// Any other UCSC assembly (rn7, galGal6, …): take its gene GTF if golden path has one.
+// Names are case-sensitive there, and the file is not always prefixed with the assembly.
+async function ucscGenome(db) {
+  if (!/^[a-z]+\d+$/i.test(db)) return null
+  const dir = `https://hgdownload.soe.ucsc.edu/goldenPath/${db}/bigZips/genes/`
+  for (const file of [`${db}.ncbiRefSeq`, 'ncbiRefSeq', `${db}.refGene`, 'refGene']) {
+    const url = `${dir}${file}.gtf.gz`
+    if ((await fetch(url, { method: 'HEAD' }).catch(() => null))?.ok) return [`${db} (UCSC)`, url]
+  }
+  return null
+}
 
 // Download (cached in the browser after the first time), gunzip and parse a GTF.
 async function loadGenome(label, url) {
@@ -438,10 +452,10 @@ async function loadGenome(label, url) {
 }
 
 async function fetchAnnotation() {
-  const q = prompt('Assembly (hg38, hg19, hs1, mm39, mm10, dm6, ce11, danRer11, sacCer3), accession (NC_012920.1) or species (Homo sapiens):')?.trim()
+  const q = prompt('Assembly (hg38, hg19, hs1, mm39, mm10, canFam6, dm6, ce11, danRer11, sacCer3 or another UCSC name), accession (NC_012920.1) or species (Homo sapiens):')?.trim()
   if (!q) return
   try {
-    const genomeEntry = GENOMES[q] ?? GENOMES[q.toLowerCase()]
+    const genomeEntry = GENOMES[q] ?? GENOMES[q.toLowerCase()] ?? await ucscGenome(q)
     if (genomeEntry) {
       const [label, url] = genomeEntry
       showError(`Downloading ${label}…`)
@@ -692,7 +706,8 @@ searchBox.addEventListener('input', () => {
 searchBox.addEventListener('change', () => {
   const q = searchBox.value.trim().toLowerCase()
   const f = q && (searchFeatures(q).find((x) => x.name.toLowerCase() === q) ?? searchFeatures(q)[0])
-  if (f) { goToFeature(f); searchBox.blur() } else if (q) showError(`No feature matches "${searchBox.value}".`)
+  // Empty the box: re-picking the same name must still fire 'change' (e.g. after switching chromosome).
+  if (f) { goToFeature(f); searchBox.value = ''; searchList.replaceChildren(); searchBox.blur() } else if (q) showError(`No feature matches "${searchBox.value}".`)
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); searchBox.focus() }
