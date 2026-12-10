@@ -98,7 +98,7 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
   scene.bandMax = bandMax
   const bars = !!ySettings?.bars
   let ys = ySettings || {}
-  if (bars) {
+  if (bars && !ys.shared) {
     // Each band is scaled to the window you are looking at, so it follows you along the genome
     // (with Y_HEADROOM to spare), unless the gain is held: `y` holds the fit of the current view,
     // `h` holds the fixed gain, where one read always draws READ_PT high (the file's
@@ -122,7 +122,7 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
       locked.set(id, halfH / gain / bpPerPt / Y_HEADROOM) // resolveScale puts the headroom back
     }
     ys.fit = false
-    ys = { ...ys, shared: false, locked }
+    ys = { ...ys, locked }
   }
 
   for (const band of scene.bands) {

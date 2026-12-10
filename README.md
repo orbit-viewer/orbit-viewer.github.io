@@ -85,7 +85,7 @@ The bar at the top of the side panel applies to all signal tracks:
 | --- | --- | --- |
 | smooth | `s` / `S` | bars: Gaussian smoothing level, in screen points so it looks the same at any zoom. Area: window in bp. Off by default. |
 | sharpen | `k` / `K` | area style only: adds fine detail back on top of the smoothing |
-| shared Y | `p` | area style only: one Y range for all tracks |
+| same Y axis | `p` | one Y range for all signal tracks, in both styles |
 | style | `t` | bars (default) or area outline |
 | lock | `y` / `Y` | freeze Y while you move around |
 | Y− / Y+ | `↓` `↑` or `[` `]` | shrink / grow the Y range |
