@@ -9,5 +9,5 @@ authors:
 version: 1.0.0
 date-released: "2026-10-16"
 license: MIT
-url: "https://serhataktay.github.io/OrbiT/"
-repository-code: "https://github.com/SerhatAktay/OrbiT"
+url: "https://orbit-viewer.github.io/"
+repository-code: "https://github.com/orbit-viewer/orbit-viewer.github.io"
