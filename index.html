@@ -84,6 +84,10 @@
     #pick-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; max-width: 90%; }
     #pick-dialog[open] { display: flex; flex-direction: column; gap: 6px; }
     #pick-dialog button { text-align: left; }
+    #session-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; min-width: 340px; max-width: 90%; line-height: 1.8; }
+    #session-files { list-style: none; padding: 0; margin: 8px 0; }
+    #text-settings { border-top: 1px solid var(--line); margin-top: 4px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
+    #text-settings label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     #motif-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; width: 460px; max-width: 90%; line-height: 1.8; }
     #motif-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
     #motif-warning { border: 1px solid #d99a00; border-radius: 6px; padding: 6px 10px; margin-top: 8px; }
@@ -110,6 +114,26 @@
         <button id="mode-btn" title="Switch between circular and linear view (V)">Circular view</button>
         <button id="reset-zoom" title="Reset view (R)">Reset view</button>
         <button id="theme-btn" title="Switch between light and dark mode (exports use the current one)"></button>
+        <div id="text-settings" title="Text in the figure and its exports">
+          <label>Font
+            <select id="font-select">
+              <option value="">System default</option>
+              <option>Arial</option>
+              <option>Helvetica</option>
+              <option>Times New Roman</option>
+              <option>Georgia</option>
+              <option>Courier New</option>
+              <option value="other">Other…</option>
+            </select>
+          </label>
+          <label>Text size
+            <select id="size-select">
+              <option value="small">Small</option>
+              <option value="normal" selected>Normal</option>
+              <option value="large">Large</option>
+            </select>
+          </label>
+        </div>
       </div>
     </div>
     <div class="menu">
@@ -217,6 +241,12 @@
       <input id="motif-fasta-input" type="file" accept=".fa,.fasta,.fna,.gz" hidden />
     </div>
     <div style="text-align: right"><button id="motif-close" type="button">Close</button></div>
+  </dialog>
+  <dialog id="session-dialog">
+    <b>Open these files to finish</b>
+    <ul id="session-files"></ul>
+    <div class="hint">Select them all at once. Settings and position are restored when they open.</div>
+    <div style="text-align: right"><button id="session-choose" type="button">Choose files…</button> <button id="session-close" type="button">Close</button></div>
   </dialog>
   <dialog id="feature-dialog">
     <b>Request a feature</b>

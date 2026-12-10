@@ -18,7 +18,16 @@ import {
 import { ringOwners } from './tracks.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
-const FONT = 'system-ui, -apple-system, Segoe UI, sans-serif'
+const SYSTEM_FONT = 'system-ui, -apple-system, Segoe UI, sans-serif'
+const SIZES = { small: 0.85, normal: 1, large: 1.25 }
+
+// Figure text only (the menus keep the system font). `textScale` is for layout that depends on text size.
+let family = SYSTEM_FONT
+export let textScale = 1
+export function setTextStyle({ font, size }) {
+  family = font ? `"${font.replace(/["\\]/g, '')}", sans-serif` : SYSTEM_FONT
+  textScale = SIZES[size] ?? 1
+}
 
 export function el(tag, attrs, parent) {
   const node = document.createElementNS(SVG_NS, tag)
@@ -28,7 +37,8 @@ export function el(tag, attrs, parent) {
 }
 
 export function text(parent, str, x, y, attrs = {}) {
-  const t = el('text', { x, y, 'font-family': FONT, ...attrs }, parent)
+  const size = attrs['font-size']
+  const t = el('text', { x, y, 'font-family': family, ...attrs, ...(size ? { 'font-size': size * textScale } : {}) }, parent)
   t.textContent = str
   return t
 }
@@ -226,7 +236,7 @@ function drawAnnotation(parent, band, genome, theme) {
 
       const fontSize = Math.min(11, (outer - inner) * 0.8)
       const arcPx = ((seg.rel1 - seg.rel0) / span) * TAU * mid
-      if (fontSize >= 6.5 && f.name.length * fontSize * 0.58 + 6 <= arcPx) {
+      if (fontSize >= 6.5 && f.name.length * fontSize * textScale * 0.58 + 6 <= arcPx && fontSize * textScale <= outer - inner) {
         const a = relAngle((seg.rel0 + seg.rel1) / 2, span)
         const [x, y] = polar(mid, a)
         const t = text(parent, f.name, x, y, {

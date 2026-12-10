@@ -157,5 +157,8 @@ export function createMotifTools({ addMotif, addSequences, redraw, notify }) {
   }
   $('motif-close').addEventListener('click', () => dialog.close())
 
-  return { setAssembly, setRecords, loadFasta, hitsFor, open: () => { top.value = bottom.value = ''; showSource(); dialog.showModal() } }
+  // For sessions: what to ask for again. GenBank sequence comes back with its annotation.
+  const source = () => (db ? { assembly: db } : local && !/\(GenBank\)$/.test(local.label) ? { fasta: local.label } : null)
+
+  return { source, setAssembly, setRecords, loadFasta, hitsFor, open: () => { top.value = bottom.value = ''; showSource(); dialog.showModal() } }
 }

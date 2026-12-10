@@ -1,6 +1,6 @@
 // src/draw-linear.js — linear (straight) SVG scene from already-fetched data.
 // Same inputs and hit-test shape as drawScene: bands carry top/bottom (y) instead of radii.
-import { el, text, onColor, fmtVal, prepareSignalBands, resolveScale, Y_HEADROOM } from './draw.js'
+import { el, text, textScale, onColor, fmtVal, prepareSignalBands, resolveScale, Y_HEADROOM } from './draw.js'
 import { ringOwners } from './tracks.js'
 import { rulerTicks, niceStep, visibleSegments } from './render.js'
 import { BASE_VAR } from './signal.js'
@@ -61,7 +61,7 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
   text(head, num(vs + 1), x0, RULER_Y - 14, { 'font-size': 10, 'font-weight': 600, fill: theme.fg, 'text-anchor': 'start' })
   text(head, num(((vs + span - 1) % length) + 1), x0 + w, RULER_Y - 14, { 'font-size': 10, 'font-weight': 600, fill: theme.fg, 'text-anchor': 'end' })
   // Label every `stride`-th major tick, so labels never touch and keep an even rhythm.
-  const labelPx = num(Math.min(length, vs + span)).length * 6 + 14
+  const labelPx = num(Math.min(length, vs + span)).length * 6 * textScale + 14
   const stride = Math.max(1, Math.ceil(labelPx / ((step / span) * w)))
   const majors = []
   for (const t of rulerTicks(length, vs, span)) {
@@ -152,8 +152,8 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
         text(bandG, '−', x0 + 5, bottom - 5, { 'font-size': 12, 'font-weight': 700, fill: paired.track.colorMinus })
       }
     }
-    names.forEach((n, i) => text(g, clip(n), x0 - 8, top + 12 + i * 13, { 'font-size': 11, fill: theme.fg, 'text-anchor': 'end' }))
-    if (rangeLine) text(g, rangeLine, x0 - 8, top + 12 + names.length * 13, { 'font-size': 10, fill: theme.muted, 'text-anchor': 'end' })
+    names.forEach((n, i) => text(g, clip(n, Math.floor(17 / textScale)), x0 - 8, top + 12 + i * 13 * textScale, { 'font-size': 11, fill: theme.fg, 'text-anchor': 'end' }))
+    if (rangeLine) text(g, rangeLine, x0 - 8, top + 12 + names.length * 13 * textScale, { 'font-size': 10, fill: theme.muted, 'text-anchor': 'end' })
   }
 
   // bp 1 line across everything, drawn last so it stays visible.
@@ -188,7 +188,7 @@ function drawLinearAnnotation(parent, band, genome, theme, x0, w) {
       el('path', { d: featurePath(xa, xb, top, bottom, strand), fill: track.color, stroke: theme.bg, 'stroke-width': outline }, parent)
       band.hits.push({ feature: f, rel0: seg.rel0, rel1: seg.rel1, inner: top, outer: bottom })
       const fontSize = Math.min(11, (bottom - top) * 0.8)
-      if (fontSize >= 6.5 && f.name.length * fontSize * 0.58 + 6 <= xb - xa) {
+      if (fontSize >= 6.5 && f.name.length * fontSize * textScale * 0.58 + 6 <= xb - xa && fontSize * textScale <= bottom - top) {
         text(parent, f.name, (xa + xb) / 2, (top + bottom) / 2, { 'font-size': fontSize, fill: onColor(track.color), 'text-anchor': 'middle', 'dominant-baseline': 'central' })
       }
     }

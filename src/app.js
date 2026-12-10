@@ -33,7 +33,7 @@ import {
 import { openBigWig, openBedGraph, getBinnedValues } from './parse-bigwig.js'
 import { transformBins, gaussBins } from './signal.js'
 import { parseAnnotation, parseGenBank, parseGtfLines, normChrom, compareChroms } from './parse-annotation.js'
-import { drawScene, fmtVal } from './draw.js'
+import { drawScene, fmtVal, setTextStyle } from './draw.js'
 import { drawLinear, LEFT } from './draw-linear.js'
 import { TAU } from './render.js'
 import { attachZoomPan, attachLinearZoomPan, fracOf, radiusOf } from './interaction.js'
@@ -42,7 +42,7 @@ import { attachFeedback } from './feedback.js'
 import { layoutHits, genbankSequence } from './motif.js'
 import { createMotifTools } from './motif-tools.js'
 import { exportSvg, exportPng, exportHtml } from './export.js'
-import { captureSession, parseSession, applySessionTracks, applySessionView } from './session.js'
+import { captureSession, parseSession, applySessionTracks, applySessionView, neededFiles, sameTrack } from './session.js'
 
 const $ = (id) => document.getElementById(id)
 const canvasArea = $('canvas-area')
@@ -265,8 +265,9 @@ const motifTools = createMotifTools({
   addMotif: (motif) => {
     if (!genome) return showError('Load a file or an annotation first.')
     if (trackList.some((t) => t.motif === motif)) return showError(`${motif} is already shown.`)
-    const color = MOTIF_COLORS[trackList.filter((t) => t.motif).length % MOTIF_COLORS.length]
-    update(addTrack(trackList, { ...createAnnotationTrack({ name: motif, features: [], color }), motif }), { rebuild: true })
+    addMotifTrack(motif)
+    rebuildPanel()
+    requestRender()
   },
   // A FASTA or GenBank file can be the first thing loaded: size the view from it.
   addSequences: (map) => {
@@ -277,6 +278,16 @@ const motifTools = createMotifTools({
   redraw: () => requestRender(),
   notify: showError,
 })
+
+function addMotifTrack(motif) {
+  const color = MOTIF_COLORS[trackList.filter((t) => t.motif).length % MOTIF_COLORS.length]
+  trackList = addTrack(trackList, { ...createAnnotationTrack({ name: motif, features: [], color }), motif })
+}
+
+// Remember how the newest track was made, so a session can ask for it again.
+function tagLastTrack(origin) {
+  trackList = trackList.map((t, i) => (i === trackList.length - 1 ? { ...t, ...origin } : t))
+}
 
 function motifLayout(track) {
   const hits = motifTools.hitsFor(track.motif, genome.name, genomeDerived ? null : genome.length)
@@ -404,6 +415,7 @@ async function handleFiles(files) {
       const features = parseAnnotation(text, file.name)
       if (!features.length) throw new Error('no features found')
       addAnnotationTrack(file.name, features)
+      tagLastTrack({ file: file.name })
       if (/\.(gb|gbk|gbff|genbank)$/i.test(file.name)) useGenBankSequence(text, features)
     } catch (err) {
       showError(`Couldn't parse "${file.name}": ${err.message}`)
@@ -496,8 +508,8 @@ async function loadGenome(label, url) {
   return features
 }
 
-async function fetchAnnotation() {
-  const q = prompt('Assembly (hg38, hg19, hs1, mm39, mm10, canFam6, dm6, ce11, danRer11, sacCer3 or another UCSC name), accession (NC_012920.1) or species (Homo sapiens):')?.trim()
+async function fetchAnnotation(name) {
+  const q = name ?? prompt('Assembly (hg38, hg19, hs1, mm39, mm10, canFam6, dm6, ce11, danRer11, sacCer3 or another UCSC name), accession (NC_012920.1) or species (Homo sapiens):')?.trim()
   if (!q) return
   try {
     const genomeEntry = GENOMES[q] ?? GENOMES[q.toLowerCase()] ?? await ucscGenome(q)
@@ -506,8 +518,10 @@ async function fetchAnnotation() {
       showError(`Downloading ${label}…`)
       addAnnotationTrack(`${q}.gtf`, await loadGenome(label, url))
       motifTools.setAssembly(q)
+      tagLastTrack({ source: q })
       showError(`Loaded ${label}`)
       updateChromList()
+      applyPendingSession()
       rebuildPanel()
       requestRender()
       return
@@ -527,9 +541,11 @@ async function fetchAnnotation() {
     const features = parseGenBank(text)
     if (!features.length) throw new Error('no features found')
     addAnnotationTrack(`${features[0].chrom}.gb`, features)
+    tagLastTrack({ source: id })
     useGenBankSequence(text, features)
     showError(`Loaded ${text.match(/^DEFINITION\s+(.*)$/m)?.[1] ?? features[0].chrom}`)
     updateChromList()
+    applyPendingSession()
     rebuildPanel()
     requestRender()
   } catch (err) {
@@ -537,30 +553,60 @@ async function fetchAnnotation() {
   }
 }
 
-// A loaded session waits here until its tracks' files are opened.
+// A loaded session stays pending until everything it lists has been opened.
 let pendingSession = null
 function applyPendingSession() {
-  if (!pendingSession) return
-  if (pendingSession.mode) { const m = pendingSession.mode; delete pendingSession.mode; setMode(m) } // once
-  if (pendingSession.uniform) { Object.assign(uniform, pendingSession.uniform); delete pendingSession.uniform } // once
-  trackList = applySessionTracks(pendingSession, trackList)
-  genome = applySessionView(pendingSession, genome)
+  const session = pendingSession
+  if (!session) return
+  if (session.mode) { const m = session.mode; delete session.mode; setMode(m) } // once
+  if (session.uniform) { Object.assign(uniform, session.uniform); delete session.uniform } // once
+  if (session.text) { applyTextStyle(session.text); delete session.text } // once
+  if (genome) {
+    for (const s of session.tracks) if (s.motif && !trackList.some((t) => sameTrack(s, t))) addMotifTrack(s.motif)
+  }
+  trackList = applySessionTracks(session, trackList)
+  // Back to the saved chromosome, then the saved window.
+  const saved = session.genome
+  if (genome && saved && genome.name !== saved.name) {
+    const length = chromLengthFor(saved.name) || (session.assembly ? saved.length : 0)
+    if (length) genome = resetView(createGenome(length, saved.name))
+    updateChromList()
+  }
+  genome = applySessionView(session, genome)
+  if (genome && saved && chromSelect.value !== genome.name) chromSelect.value = genome.name
+
+  const needed = neededFiles(session, trackList, motifTools.source()?.fasta)
+  $('session-files').replaceChildren(...needed.map(({ label, done }) => Object.assign(document.createElement('li'), { textContent: `${done ? '☑' : '☐'} ${label}` })))
+  if (needed.every((f) => f.done) && session.tracks.every((s) => trackList.some((t) => sameTrack(s, t)))) {
+    pendingSession = null
+    $('session-dialog').close()
+  }
 }
 
 async function loadSessionFile(file) {
   try {
-    pendingSession = parseSession(await file.text())
+    const session = parseSession(await file.text())
+    pendingSession = null // not until the fetches are done
+    if (session.assembly) motifTools.setAssembly(session.assembly)
+    for (const s of session.tracks) {
+      if (s.source && !trackList.some((t) => sameTrack(s, t))) await fetchAnnotation(s.source)
+    }
+    pendingSession = session
     applyPendingSession()
+    updateChromList()
     rebuildPanel()
     requestRender()
-    showError(`Session "${file.name}" loaded. Open its data files (same names) to restore tracks.`)
+    if (!pendingSession) return showError(`Session "${file.name}" restored.`)
+    if (neededFiles(session, trackList, motifTools.source()?.fasta).some((f) => !f.done)) $('session-dialog').showModal()
   } catch (err) {
     showError(`Couldn't read session: ${err.message}`)
   }
 }
+$('session-choose').addEventListener('click', () => $('file-input').click())
+$('session-close').addEventListener('click', () => $('session-dialog').close())
 
 function saveSession() {
-  const blob = new Blob([JSON.stringify(captureSession(genome, trackList, mode, uniform), null, 2)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify(captureSession(genome, trackList, mode, uniform, { ...motifTools.source(), text: { ...textStyle } }), null, 2)], { type: 'application/json' })
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${genome?.name ?? 'orbit'}_session.json` })
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
@@ -772,7 +818,7 @@ canvasArea.addEventListener('drop', (e) => {
 })
 $('open-files').addEventListener('click', () => $('file-input').click())
 $('file-input').addEventListener('change', (e) => { handleFiles([...e.target.files]); e.target.value = '' })
-$('fetch-annotation').addEventListener('click', fetchAnnotation)
+$('fetch-annotation').addEventListener('click', () => fetchAnnotation())
 $('save-session').addEventListener('click', () => genome && saveSession())
 $('load-session').addEventListener('click', () => $('session-input').click())
 $('session-input').addEventListener('change', (e) => { if (e.target.files[0]) loadSessionFile(e.target.files[0]); e.target.value = '' })
@@ -895,6 +941,36 @@ attachFeedback($('feature-btn'), $('feature-dialog'))
 $('help-btn').addEventListener('click', () => { helpEl.hidden = !helpEl.hidden })
 $('help-close').addEventListener('click', () => { helpEl.hidden = true })
 new ResizeObserver(requestRender).observe(canvasArea)
+
+// Figure font and text size, remembered in this browser and in sessions.
+const textStyle = { font: '', size: 'normal' }
+// A font that is not installed measures the same as both fallbacks.
+function fontAvailable(name) {
+  const ctx = document.createElement('canvas').getContext('2d')
+  const width = (font) => ((ctx.font = `40px ${font}`), ctx.measureText('mmmwwwiiil1234567890').width)
+  return ['monospace', 'serif'].some((base) => width(`"${name}", ${base}`) !== width(base))
+}
+function applyTextStyle(next) {
+  Object.assign(textStyle, next)
+  setTextStyle(textStyle)
+  const select = $('font-select')
+  if (textStyle.font && ![...select.options].some((o) => o.value === textStyle.font)) {
+    select.add(new Option(textStyle.font, textStyle.font), select.options.length - 1)
+  }
+  select.value = textStyle.font
+  $('size-select').value = textStyle.size
+  try { localStorage.setItem('orbit-text', JSON.stringify(textStyle)) } catch {}
+  requestRender()
+}
+$('text-settings').addEventListener('click', (e) => e.stopPropagation()) // using a list must not close the menu
+$('font-select').addEventListener('change', (e) => {
+  if (e.target.value !== 'other') return applyTextStyle({ font: e.target.value })
+  const name = prompt('Name of a font installed on your computer (e.g. Palatino):')?.replace(/["\\]/g, '').trim()
+  if (name && !fontAvailable(name)) showError(`"${name}" doesn't seem to be installed; a substitute is shown.`)
+  applyTextStyle({ font: name || textStyle.font })
+})
+$('size-select').addEventListener('change', (e) => applyTextStyle({ size: e.target.value }))
+try { applyTextStyle(JSON.parse(localStorage.getItem('orbit-text')) ?? {}) } catch {}
 
 // Light / dark: follows the system until the button is clicked; index.html sets the initial value.
 function showTheme(name) {
