@@ -3987,7 +3987,7 @@ init_buffer2();
 init_process2();
 var Range = class _Range {
   constructor(arg1, arg2) {
-    this.ranges = arguments.length === 2 ? [{ min: arg1, max: arg2 }] : 0 in arg1 ? Object.assign({}, arg1) : [arg1];
+    this.ranges = arguments.length === 2 ? [{ min: arg1, max: arg2 }] : 0 in arg1 ? Object.assign([], arg1) : [arg1];
   }
   min() {
     return this.ranges[0].min;
@@ -4030,7 +4030,7 @@ var Range = class _Range {
     if (oranges.length === 1) {
       return oranges[0];
     }
-    return new _Range(oranges);
+    return new _Range(oranges.flatMap((r) => r.ranges));
   }
   intersection(arg) {
     let s0 = this;
