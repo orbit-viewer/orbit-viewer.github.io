@@ -781,35 +781,30 @@ chromSelect.addEventListener('change', () => {
   genome = resetView(createGenome(chromLengthFor(chromSelect.value) || genome.length, chromSelect.value))
   requestRender()
 })
-// Export: one button, a short list of formats.
-const exportMenu = $('export-menu')
-const closeExportMenu = () => { exportMenu.hidden = true; $('export-btn').setAttribute('aria-expanded', 'false') }
-const toolsMenu = $('tools-menu')
-const closeToolsMenu = () => { toolsMenu.hidden = true; $('tools-btn').setAttribute('aria-expanded', 'false') }
-$('tools-btn').addEventListener('click', (e) => {
-  e.stopPropagation()
-  closeExportMenu()
-  toolsMenu.hidden = !toolsMenu.hidden
-  $('tools-btn').setAttribute('aria-expanded', String(!toolsMenu.hidden))
+// Header menus: a button followed by its list. One open at a time; any other click or Escape closes.
+const menus = [...document.querySelectorAll('.menu')].map((m) => [m.firstElementChild, m.lastElementChild])
+const closeMenus = (except) => {
+  for (const [button, list] of menus) {
+    if (list === except) continue
+    list.hidden = true
+    button.setAttribute('aria-expanded', 'false')
+  }
+}
+for (const [button, list] of menus) {
+  button.addEventListener('click', (e) => {
+    e.stopPropagation()
+    closeMenus(list)
+    list.hidden = !list.hidden
+    button.setAttribute('aria-expanded', String(!list.hidden))
+  })
+}
+document.addEventListener('click', () => closeMenus())
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus())
+$('tools-menu').addEventListener('click', (e) => {
+  if (e.target.closest('[data-tool]')?.dataset.tool === 'motif') motifTools.open()
 })
-document.addEventListener('click', closeToolsMenu)
-document.addEventListener('keydown', (e) => e.key === 'Escape' && closeToolsMenu())
-toolsMenu.addEventListener('click', (e) => {
-  const tool = e.target.closest('[data-tool]')?.dataset.tool
-  closeToolsMenu()
-  if (tool === 'motif') motifTools.open()
-})
-$('export-btn').addEventListener('click', (e) => {
-  e.stopPropagation()
-  closeToolsMenu()
-  exportMenu.hidden = !exportMenu.hidden
-  $('export-btn').setAttribute('aria-expanded', String(!exportMenu.hidden))
-})
-document.addEventListener('click', closeExportMenu)
-document.addEventListener('keydown', (e) => e.key === 'Escape' && closeExportMenu())
-exportMenu.addEventListener('click', (e) => {
+$('export-menu').addEventListener('click', (e) => {
   const kind = e.target.closest('[data-export]')?.dataset.export
-  closeExportMenu()
   if (!kind || !genome) return
   const name = `${genome.name}_orbit`
   if (kind === 'svg') exportSvg(svg, name)

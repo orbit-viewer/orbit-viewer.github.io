@@ -3,7 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OrbiT</title>
+  <title>OrbiT – circular and linear genome viewer for bigWig and PRO-seq data</title>
+  <meta name="description" content="Free genome viewer in your browser, with circular and linear views of bigWig, bedGraph, BED, GTF and GenBank files, strand-specific PRO-seq signal and a motif finder. Your files are never uploaded." />
+  <link rel="canonical" href="https://orbit-viewer.github.io/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="OrbiT – circular and linear genome viewer for bigWig and PRO-seq data" />
+  <meta property="og:description" content="Free browser-based genome viewer with circular and linear views, strand-specific PRO-seq style signal and a motif finder. Your data files stay on your computer." />
+  <meta property="og:url" content="https://orbit-viewer.github.io/" />
+  <meta property="og:image" content="https://orbit-viewer.github.io/icon.png" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OrbiT","url":"https://orbit-viewer.github.io/","description":"Free browser-based genome viewer with circular and linear views, strand-specific PRO-seq style signal and a motif finder. Your data files stay on your computer.","applicationCategory":"ScienceApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0"},"license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/orbit-viewer/orbit-viewer.github.io","author":{"@type":"Person","name":"Serhat Aktay-Kiselman"},"keywords":"genome viewer, genome browser, circular genome, PRO-seq, bigWig, mitochondrial genome, motif finder"}</script>
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon.png" />
   <script>
@@ -95,16 +104,27 @@
     <datalist id="search-list"></datalist>
     <select id="chrom" title="Chromosome" hidden></select>
     <span class="spacer"></span>
-    <button id="mode-btn" title="Switch between circular and linear view (V)">Circular view</button>
+    <div class="menu">
+      <button aria-haspopup="true" aria-expanded="false">View ▾</button>
+      <div class="menu-list" hidden>
+        <button id="mode-btn" title="Switch between circular and linear view (V)">Circular view</button>
+        <button id="reset-zoom" title="Reset view (R)">Reset view</button>
+        <button id="theme-btn" title="Switch between light and dark mode (exports use the current one)"></button>
+      </div>
+    </div>
     <div class="menu">
       <button id="tools-btn" aria-haspopup="true" aria-expanded="false">Tools ▾</button>
       <div id="tools-menu" class="menu-list" hidden>
         <button data-tool="motif">Motif finder…</button>
       </div>
     </div>
-    <button id="reset-zoom" title="Reset view (R)">Reset view</button>
-    <button id="save-session" title="Save view and track settings">Save session</button>
-    <button id="load-session" title="Restore settings; then open the same data files">Load session</button>
+    <div class="menu">
+      <button aria-haspopup="true" aria-expanded="false">Session ▾</button>
+      <div class="menu-list" hidden>
+        <button id="save-session" title="Save view and track settings">Save session</button>
+        <button id="load-session" title="Restore settings; then open the same data files">Load session</button>
+      </div>
+    </div>
     <input id="session-input" type="file" accept=".json" hidden />
     <div class="menu">
       <button id="export-btn" title="Save the current view" aria-haspopup="true" aria-expanded="false">Export ▾</button>
@@ -115,7 +135,6 @@
         <button data-export="html">HTML<small>single shareable file</small></button>
       </div>
     </div>
-    <button id="theme-btn" title="Switch between light and dark mode (exports use the current one)"></button>
     <button id="feature-btn" title="Send us an idea by email">Request a feature</button>
     <button id="help-btn" title="Shortcuts and about (?)">Help</button>
   </header>
@@ -123,7 +142,7 @@
     <div id="canvas-area">
       <div id="error-banner"></div>
       <div id="scroller"><svg id="canvas"><g id="viewport"></g><g id="overlay" pointer-events="none"></g><g id="selection" pointer-events="none"></g></svg></div>
-      <div id="empty"><p>Drop bigWig (.bw) and annotation (.bed / .gtf / .gff) files here<br />Plus/minus strand pairs (<code>x.plus.bw</code> + <code>x.minus.bw</code>) merge automatically</p></div>
+      <div id="empty"><p><b>OrbiT: a genome viewer in your browser</b><br />Circular and linear views of genome signal and genes, with a motif finder.<br />Your files are never uploaded.<br /><br />Drop bigWig (.bw) and annotation (.bed / .gtf / .gff) files here<br />Plus/minus strand pairs (<code>x.plus.bw</code> + <code>x.minus.bw</code>) merge automatically</p></div>
       <div id="tooltip"></div>
       <div id="help" hidden>
         <h2>Help &amp; about <button id="help-close" style="float:right">×</button></h2>
@@ -144,7 +163,7 @@
         Double-click a sample name in the panel to rename it
         <div class="about">
           <b>About OrbiT</b><br />
-          Interactive viewer for small circular genomes (mitochondria first) with strand-specific PRO-seq style signal, in a circular and a linear view. Everything runs locally in your browser: your files are never uploaded.<br />
+          Genome viewer with circular and linear views, built around strand-specific PRO-seq style signal, from mitochondrial genomes to human chromosomes. Everything runs locally in your browser: your files are never uploaded.<br />
           <b>Citing:</b> a paper is in preparation. Until it is out, please cite the GitHub page:<br />
           Aktay-Kiselman, S. OrbiT. <a href="https://github.com/orbit-viewer/orbit-viewer.github.io" target="_blank" rel="noopener">github.com/orbit-viewer/orbit-viewer.github.io</a><br />
           Feature requests: <a href="mailto:orbitgenomeviewer@gmail.com">orbitgenomeviewer@gmail.com</a><br />
