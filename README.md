@@ -52,6 +52,12 @@ BAM, CRAM and wig are not read; convert to bigWig or bedGraph first (for example
 
 Small test files (`chrM.plus.bw`, `chrM.minus.bw`, `sample.bed`) are in [`test/fixtures/`](../../tree/dev/test/fixtures) on the `dev` branch.
 
+## Motif finder
+
+**Tools → Motif finder…** adds one track per motif, with forward-strand hits above the line and reverse-strand hits below (outside and inside in the circular view). Pick a common motif or type your own; IUPAC ambiguity letters work. The chromosome on screen is searched, and searched again when you switch.
+
+The DNA comes from the assembly you loaded with **Fetch annotation…** (downloaded from UCSC), from a GenBank record, or from a FASTA file (`.fa`, `.fasta`, `.fna`, also `.gz`). You can also choose an assembly in the popup. FASTA files are read into memory, so use an assembly name for large genomes. Motif tracks are not stored in sessions.
+
 ## Find your way around
 
 - **Circular view** (default). bp 1 is marked, at 12 o'clock in the full view, and bp increases clockwise (hint in the centre). A live readout shows the position under the cursor, with the gene name when over one. When zoomed, a minimap at top left shows the current window as a highlighted arc; click it to jump.
@@ -89,7 +95,7 @@ Signal is drawn as one flat bar per bin, with no interpolation between bins. Str
 
 **Same colours** (side panel) gives every signal track one plus and one minus colour; untick it to get each track's own colours back.
 
-Each track card has visibility, colour, order (drag the `⠿` handle or use ↑/↓) and ring thickness. Per-track Y min/max, bin count and smoothing are under **Advanced**.
+Each track card has visibility, colour, order (drag the `⠿` handle or use ↑/↓) and thickness. Per-track Y min/max, bin count and smoothing are under **Advanced**.
 
 ## Export and sessions
 

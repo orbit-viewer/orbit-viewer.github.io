@@ -72,7 +72,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
     head.append(up, down, del)
     card.append(head)
 
-    const height = h('input', { type: 'range', min: 0.3, max: 4, step: 0.1, value: track.weight, title: 'Ring thickness' })
+    const height = h('input', { type: 'range', min: 0.3, max: 4, step: 0.1, value: track.weight, title: 'Track thickness' })
     height.addEventListener('input', () => cb.onWeight(track.id, Number(height.value)))
     const opts = h('div', { className: 'row small' }, 'thickness', height)
 
@@ -96,7 +96,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
       const sharpen = h('input', { type: 'range', min: 0, max: 100, step: 5, value: track.sharpen, title: 'Unsharp-mask sharpening (0 = off)' })
       const sharpenVal = h('span', { textContent: track.sharpen ? `${track.sharpen}%` : 'off' })
       sharpen.addEventListener('input', () => { sharpenVal.textContent = Number(sharpen.value) ? `${sharpen.value}%` : 'off'; cb.onSharpen(track.id, Number(sharpen.value)) })
-      const group = h('select', { title: 'Draw on the same ring as another signal track' }, h('option', { value: '', textContent: 'own ring' }))
+      const group = h('select', { title: 'Draw on the same track as another signal track' }, h('option', { value: '', textContent: 'own track' }))
       for (const o of sorted) {
         if (o.type === 'signal' && o.id !== track.id) group.append(h('option', { value: o.id, textContent: `overlay with ${o.name}` }))
       }

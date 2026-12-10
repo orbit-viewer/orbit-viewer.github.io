@@ -177,6 +177,7 @@ function drawLinearAnnotation(parent, band, genome, theme, x0, w) {
   const pad = Math.min(1, laneH * 0.1) // thin lanes keep a positive feature height
   const outline = Math.min(0.6, laneH * 0.1)
   band.hits = []
+  if (track.motif) el('line', { x1: x0, y1: (band.top + band.bottom) / 2, x2: x0 + w, y2: (band.top + band.bottom) / 2, stroke: theme.muted, 'stroke-width': 0.8 }, parent)
   for (const f of track.features) {
     const top = band.top + (f.lane ?? 0) * laneH + pad
     const bottom = top + laneH - 2 * pad

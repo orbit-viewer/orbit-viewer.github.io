@@ -211,6 +211,7 @@ function drawAnnotation(parent, band, genome, theme) {
   const { start: vs, span } = view
   const laneH = (outerRadius - innerRadius) / track.laneCount
   band.hits = []
+  if (track.motif) el('circle', { r: (innerRadius + outerRadius) / 2, fill: 'none', stroke: theme.muted, 'stroke-width': 0.8 }, parent)
   for (const f of track.features) {
     const lane = f.lane ?? 0
     const inner = innerRadius + lane * laneH + 0.5
