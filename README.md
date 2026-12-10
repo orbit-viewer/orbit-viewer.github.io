@@ -56,7 +56,7 @@ Small test files (`chrM.plus.bw`, `chrM.minus.bw`, `sample.bed`) are in [`test/f
 
 **Tools → Motif finder…** adds one track per motif, with forward-strand hits above the line and reverse-strand hits below (outside and inside in the circular view). Pick a common motif or type your own; IUPAC ambiguity letters work. The chromosome on screen is searched, and searched again when you switch.
 
-The DNA comes from the assembly you loaded with **Fetch annotation…** (downloaded from UCSC), from a GenBank record, or from a FASTA file (`.fa`, `.fasta`, `.fna`, also `.gz`). You can also choose an assembly in the popup. FASTA files are read into memory, so use an assembly name for large genomes. Motif tracks are not stored in sessions.
+The DNA comes from the assembly you loaded with **Fetch annotation…** (downloaded from UCSC), from a GenBank record, or from a FASTA file (`.fa`, `.fasta`, `.fna`, also `.gz`). You can also choose an assembly in the popup. FASTA files are read into memory, so use an assembly name for large genomes.
 
 ## Find your way around
 
@@ -100,8 +100,9 @@ Each track card has visibility, colour, order (drag the `⠿` handle or use ↑/
 ## Export and sessions
 
 - **Dark mode / Light mode** (under **View**) follows the system setting until clicked, then remembers your choice. Exports use the current mode.
+- **Font** and **Text size** (under **View**) set the text in the figure. **Other…** takes any font installed on your computer. SVG and HTML exports store only the font name; PNG keeps the look everywhere.
 - **SVG**, **PNG** (3x), or **HTML**: a single self-contained file with the current view inlined, easy to share.
-- **Save session / Load session** stores the view and track settings as JSON (not the data). Load the session, then open the same data files; tracks are matched by name, in either order.
+- **Save session / Load session** (under **Session**) stores the view, track settings, motifs and fetched annotation names as JSON, not the data. Loading it fetches the annotation and adds the motifs, then lists the files to open. Select them all at once; they are matched by file name.
 
 ## Known limits
 
