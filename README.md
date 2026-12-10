@@ -2,7 +2,7 @@
 
 Interactive viewer for small circular genomes (mitochondria first), built around strand-specific PRO-seq style signal. It has a circular view and a linear view of the same data. Everything runs locally in your browser: no upload, no backend.
 
-**Try it online:** <https://serhataktay.github.io/OrbiT/> (nothing to install). Or run it locally, below.
+**Try it online:** <https://orbit-viewer.github.io/> (nothing to install). Or run it locally, below.
 
 ## Install and run
 
@@ -15,11 +15,11 @@ Interactive viewer for small circular genomes (mitochondria first), built around
 
 With git:
 ```
-git clone https://github.com/SerhatAktay/OrbiT.git
+git clone https://github.com/orbit-viewer/orbit-viewer.github.io.git OrbiT
 cd OrbiT
 ```
 
-Without git: on the [repo page](https://github.com/SerhatAktay/OrbiT) click **Code → Download ZIP**, unzip it, and open a terminal in the unzipped `OrbiT` folder.
+Without git: on the [repo page](https://github.com/orbit-viewer/orbit-viewer.github.io) click **Code → Download ZIP**, unzip it, and open a terminal in the unzipped `orbit-viewer.github.io-main` folder.
 
 **2. Start the server**
 ```
@@ -111,7 +111,7 @@ Tests, specs and build scripts live on the [`dev` branch](../../tree/dev).
 
 A paper is in preparation. Until it is out, please cite the GitHub page:
 
-> Aktay, S. OrbiT. https://github.com/SerhatAktay/OrbiT
+> Aktay, S. OrbiT. https://github.com/orbit-viewer/orbit-viewer.github.io
 
 GitHub's "Cite this repository" button uses `CITATION.cff`.
 
