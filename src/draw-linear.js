@@ -4,7 +4,7 @@ import { el, text, textScale, onColor, fmtVal, prepareSignalBands, resolveScale,
 import { ringOwners } from './tracks.js'
 import { rulerTicks, niceStep, visibleSegments } from './render.js'
 import { BASE_VAR } from './signal.js'
-import { xOf, computeLinearBands, signalPathLinear, zeroLineY, featurePath } from './linear.js'
+import { xOf, computeLinearBands, signalPathLinear, zeroLineY, featurePath, wrapName } from './linear.js'
 
 export const LEFT = 150 // gutter for track names
 const RIGHT = 20
@@ -17,7 +17,6 @@ const formatDist = (bp) => (bp >= 1e6 ? `${+(bp / 1e6).toFixed(2)} Mb` : bp >= 1
 const BOTTOM = 16
 const READ_PT = 7.9 // one read = 8 pt high; 7.9 matches the reference per-read pixel heights (measured)
 
-const clip = (s, n = 17) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
 export function drawLinear(root, { width, height, genome, tracks, data, theme, ySettings }) {
   root.replaceChildren()
@@ -83,7 +82,12 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
 
   // Bands.
   const owners = ringOwners(tracks)
-  scene.bands = computeLinearBands(owners, { top: TOP, bottom: height - BOTTOM })
+  // Full track names in the gutter, wrapped; a band is never shorter than its label.
+  const labelLines = (t) => (t.type === 'signal' && t.group ? tracks.filter((m) => m.type === 'signal' && m.group === t.group) : [t])
+    .flatMap((m) => wrapName(m.name, Math.floor(20 / textScale)))
+  const labels = new Map(owners.map((t) => [t.id, labelLines(t)]))
+  const minHeights = owners.map((t) => (labels.get(t.id).length + (t.type === 'signal' ? 1 : 0)) * 13 * textScale + 4)
+  scene.bands = computeLinearBands(owners, { top: TOP, bottom: height - BOTTOM, minHeights })
   // Bands share the window until they reach their minimum height; past that the
   // scene grows taller than the window and the view scrolls.
   const fullHeight = Math.max(height, Math.ceil((scene.bands.at(-1)?.bottom ?? 0) + BOTTOM))
@@ -131,7 +135,6 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
         if (x >= x0 - 0.5 && x <= x0 + w + 0.5) el('line', { x1: x, y1: top, x2: x, y2: bottom, stroke: theme.muted, 'stroke-opacity': t.major ? 0.45 : 0.2, 'stroke-width': t.major ? 1.2 : 0.8 }, bandG)
       }
     }
-    let names = [track.name]
     let rangeLine = null
     if (track.type === 'annotation') {
       drawLinearAnnotation(bandG, band, genome, theme, x0, w)
@@ -144,7 +147,6 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
         if (bars) el('path', { d: signalPathLinear(bins, band, vs, span, scale, x0, w), fill: color, 'fill-opacity': multi ? 0.55 : 1 }, bandG) // 1 pt bars; overlaid samples stay see-through
         else el('path', { d: signalPathLinear(bins, band, vs, span, scale, x0, w), fill: color, 'fill-opacity': multi ? 0.5 : 0.75, stroke: color, 'stroke-width': 0.5, 'stroke-linejoin': 'round' }, bandG)
       }
-      names = band.members.map((m) => m.track.name)
       rangeLine = `${fmtVal(scale.lo)}…${fmtVal(scale.hi)}`
       const paired = band.members.find((m) => m.track.strand === 'paired')
       if (paired) {
@@ -152,7 +154,8 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
         text(bandG, '−', x0 + 5, bottom - 5, { 'font-size': 12, 'font-weight': 700, fill: paired.track.colorMinus })
       }
     }
-    names.forEach((n, i) => text(g, clip(n, Math.floor(17 / textScale)), x0 - 8, top + 12 + i * 13 * textScale, { 'font-size': 11, fill: theme.fg, 'text-anchor': 'end' }))
+    const names = labels.get(track.id)
+    names.forEach((n, i) => text(g, n, x0 - 8, top + 12 + i * 13 * textScale, { 'font-size': 11, fill: theme.fg, 'text-anchor': 'end' }))
     if (rangeLine) text(g, rangeLine, x0 - 8, top + 12 + names.length * 13 * textScale, { 'font-size': 10, fill: theme.muted, 'text-anchor': 'end' })
   }
 

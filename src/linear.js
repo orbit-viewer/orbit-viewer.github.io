@@ -11,7 +11,7 @@ export const relAtX = (x, span, x0, w) => ((x - x0) / w) * span
 // Together, annotation bands take at most annotationShare of the height (all of it
 // without signal tracks); past that, lanes get thinner. The thickness slider
 // (weight, default 0.6 for annotation) then scales each one.
-export function computeLinearBands(tracks, { top, bottom, gap = 6, lane = 20, minSignal = 60, annotationShare = 0.3 }) {
+export function computeLinearBands(tracks, { top, bottom, gap = 6, lane = 20, minSignal = 60, annotationShare = 0.3, minHeights = [] }) {
   const fixed = tracks.map((t) => (t.type === 'annotation' ? (t.laneCount || 1) * lane + 4 : 0))
   const flex = tracks.filter((t) => t.type !== 'annotation')
   const wanted = fixed.reduce((a, b) => a + b, 0)
@@ -23,11 +23,23 @@ export function computeLinearBands(tracks, { top, bottom, gap = 6, lane = 20, mi
   const free = Math.max(minSignal * flex.length, bottom - top - used)
   let y = top
   return tracks.map((track, i) => {
-    const h = track.type === 'annotation' ? fixed[i] : (free * (track.weight || 1)) / flexWeight
+    // minHeights: room for the track's label, however thin the band would be.
+    const h = Math.max(minHeights[i] ?? 0, track.type === 'annotation' ? fixed[i] : (free * (track.weight || 1)) / flexWeight)
     const band = { track, top: y, bottom: y + h }
     y += h + gap
     return band
   })
+}
+
+// A track name as lines of at most `max` characters, broken after . _ - or a space when possible.
+export function wrapName(name, max) {
+  const lines = ['']
+  for (let word of name.match(/[^._\- ]*[._\- ]?/g).filter(Boolean)) {
+    if (lines.at(-1) && lines.at(-1).length + word.length > max) lines.push('')
+    for (; word.length > max; word = word.slice(max)) lines.splice(-1, 1, word.slice(0, max), '')
+    lines[lines.length - 1] += word
+  }
+  return lines.filter(Boolean)
 }
 
 const yOf = (band, { lo, hi }, v) => band.bottom - ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * (band.bottom - band.top)
