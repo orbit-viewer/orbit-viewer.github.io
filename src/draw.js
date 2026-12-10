@@ -16,6 +16,7 @@ import {
   polar,
 } from './render.js'
 import { ringOwners } from './tracks.js'
+import { wrapName } from './linear.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const SYSTEM_FONT = 'system-ui, -apple-system, Segoe UI, sans-serif'
@@ -71,7 +72,9 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
   el('rect', { x: 0, y: 0, width, height, fill: theme.bg }, root)
   const g = el('g', { transform: `translate(${cx},${cy})` }, root)
 
-  const rulerR = Math.min(cx, cy) - 40
+  const legendW = 190 * textScale
+  // The centre stays put (pointer maths rely on it), so the ring shrinks to leave the legend room.
+  const rulerR = Math.max(Math.min(cx, cy, cx - legendW) - 40, Math.min(120, cx - 40, cy - 40))
   const maxRadius = rulerR - 8
   const minRadius = Math.max(28, rulerR * 0.2)
   const scene = { cx, cy, rulerR, minRadius, maxRadius, bands: [] }
@@ -152,6 +155,7 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
 
   const { bandMax, sharedMax } = prepareSignalBands(scene.bands, tracks, data)
   scene.bandMax = bandMax
+  drawLegend(root, scene.bands, width - legendW, theme)
 
   for (const band of scene.bands) {
     const { track, innerRadius, outerRadius } = band
@@ -173,6 +177,28 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
     }
   }
   return scene
+}
+
+// Which ring is which: colour swatches and full names, in track order (innermost first).
+function drawLegend(root, bands, x, theme) {
+  if (!bands.length) return
+  const g = el('g', { 'data-legend': '' }, root)
+  const line = 14 * textScale
+  let y = 20
+  text(g, 'Rings, inner to outer', x, y, { 'font-size': 10, fill: theme.muted })
+  y += line + 2
+  for (const band of bands) {
+    const members = band.track.type === 'signal' ? band.members.map((m) => m.track) : [band.track]
+    for (const t of members) {
+      const colors = t.strand === 'paired' ? [t.color, t.colorMinus] : [t.color]
+      colors.forEach((fill, i) => el('rect', { x: x + (i * 10) / colors.length, y: y - 9, width: 10 / colors.length, height: 10, fill }, g))
+      for (const name of wrapName(t.name, 24)) {
+        text(g, name, x + 16, y, { 'font-size': 11, fill: theme.fg })
+        y += line
+      }
+      y += 3
+    }
+  }
 }
 
 // Pass 1 (shared with the linear view): members, layers and own value range per

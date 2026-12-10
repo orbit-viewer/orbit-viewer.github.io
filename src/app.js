@@ -32,7 +32,7 @@ import {
 } from './tracks.js'
 import { openBigWig, openBedGraph, getBinnedValues } from './parse-bigwig.js'
 import { transformBins, gaussBins } from './signal.js'
-import { parseAnnotation, parseGenBank, parseGtfLines, normChrom, compareChroms } from './parse-annotation.js'
+import { parseAnnotation, parseGenBank, parseGtfLines, normChrom, compareChroms, rcrsGenesToHs1 } from './parse-annotation.js'
 import { drawScene, fmtVal, setTextStyle } from './draw.js'
 import { drawLinear, LEFT } from './draw-linear.js'
 import { TAU } from './render.js'
@@ -100,7 +100,7 @@ function resolveChrom(chromSizes, name) {
 const annotationCache = new WeakMap() // track -> { chrom, track }
 // Keep features on the displayed chromosome. A single-record file whose name
 // matches nothing (GenBank NC_012920 over a chrM bigWig) shows everything; a
-// multi-chromosome annotation without this chromosome (hs1 has no chrM) shows nothing.
+// multi-chromosome annotation without this chromosome shows nothing.
 function annotationForChrom(track) {
   const hit = annotationCache.get(track)
   if (hit && hit.chrom === genome.name) return hit.track
@@ -516,10 +516,20 @@ async function fetchAnnotation(name) {
     if (genomeEntry) {
       const [label, url] = genomeEntry
       showError(`Downloading ${label}…`)
-      addAnnotationTrack(`${q}.gtf`, await loadGenome(label, url))
+      const features = await loadGenome(label, url)
+      let missing = ''
+      if (q.toLowerCase() === 'hs1') {
+        try {
+          const gb = await (await ncbi('efetch.fcgi?db=nuccore&id=NC_012920.1&rettype=gb&retmode=text')).text()
+          features.push(...rcrsGenesToHs1(parseGenBank(gb)))
+        } catch (err) {
+          missing = `, but its mitochondrial genes couldn't be fetched (${err.message})`
+        }
+      }
+      addAnnotationTrack(`${q}.gtf`, features)
       motifTools.setAssembly(q)
       tagLastTrack({ source: q })
-      showError(`Loaded ${label}`)
+      showError(`Loaded ${label}${missing}`)
       updateChromList()
       applyPendingSession()
       rebuildPanel()
