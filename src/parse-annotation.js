@@ -170,6 +170,16 @@ export function parseAnnotation(text, filename) {
   return parseBed(text)
 }
 
+// UCSC's hs1 gene file has nothing on chrM. Its chrM is the human reference mitochondrion
+// (rCRS, NC_012920.1) started at base 577, minus the placeholder base at 3107, so the
+// reference genes move over by that much. Names follow the nuclear style: MT-ND1, MT-TF.
+export function rcrsGenesToHs1(features) {
+  const shift = (p) => p - 576 - (p > 3106 ? 1 : 0)
+  return features
+    .filter((f) => f.type === 'gene')
+    .map((f) => ({ ...f, chrom: 'chrM', chromLength: 16569, start: shift(f.start), end: shift(f.end), name: `MT-${f.name.replace(/^TRN/, 'T')}` }))
+}
+
 // Sort order for chromosome lists: 1..22 numerically, then X, Y, M, then anything else by name.
 export function compareChroms(a, b) {
   const rank = (name) => {
