@@ -111,7 +111,7 @@ Tests, specs and build scripts live on the [`dev` branch](../../tree/dev).
 
 A paper is in preparation. Until it is out, please cite the GitHub page:
 
-> Aktay, S. OrbiT. https://github.com/orbit-viewer/orbit-viewer.github.io
+> Aktay-Kiselman, S. OrbiT. https://github.com/orbit-viewer/orbit-viewer.github.io
 
 GitHub's "Cite this repository" button uses `CITATION.cff`.
 
