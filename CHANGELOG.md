@@ -1,13 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-11)
 
 ### Added
-- **View → Gene rings**: fill, normal or slim gene and motif rings in the circular view.
+- **View → Gene rings**: normal (default), slim or fill. Gene and motif rings no longer stretch over the whole disk in the circular view, and the signal rings get the room.
 - License shown on the start screen.
 
 ### Fixed
 - Very large bedGraph, annotation and FASTA files now say they are too large, instead of reporting no data.
+
+### Development
+- `benchmark/`: speed benchmark and figure scripts with the raw timings.
 
 ## 1.1.0 (2026-12-11)
 

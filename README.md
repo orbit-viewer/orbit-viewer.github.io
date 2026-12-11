@@ -62,7 +62,7 @@ The DNA comes from the assembly you loaded with **Fetch annotation…** (downloa
 
 ## Find your way around
 
-- **Circular view**. **View → Gene rings** sets how wide gene and motif rings are (fill, normal or slim). A legend at the top right gives each ring's colour and name, innermost first. bp 1 is marked, at 12 o'clock in the full view, and bp increases clockwise (hint in the centre). A live readout shows the position under the cursor, with the gene name when over one. When zoomed, a minimap at top left shows the current window as a highlighted arc; click it to jump.
+- **Circular view**. **View → Gene rings** sets how wide gene and motif rings are (normal, slim, or fill to use all the room). A legend at the top right gives each ring's colour and name, innermost first. bp 1 is marked, at 12 o'clock in the full view, and bp increases clockwise (hint in the centre). A live readout shows the position under the cursor, with the gene name when over one. When zoomed, a minimap at top left shows the current window as a highlighted arc; click it to jump.
 - **Linear view** (default). Switch with the circle/line button left of **View**, with `v`, or from the **View** menu. Ruler on top, tracks stacked below, strand pairs mirrored about a centre line. Panning and zooming stop at both sequence ends; to look across the join of a circular genome, use the circular view. Position is kept when you switch views (a window that crosses the join moves to fit inside the ends).
 
 | Action | Effect |

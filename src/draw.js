@@ -22,9 +22,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 const SYSTEM_FONT = 'system-ui, -apple-system, Segoe UI, sans-serif'
 const SIZES = { small: 0.85, normal: 1, large: 1.25 }
 
-// Width of one lane of a gene or motif ring in the circular view; 0 fills the disk.
+// Width of one lane of a gene or motif ring in the circular view (normal unless chosen); 0 fills the disk.
 const RING_LANES = { fill: 0, normal: 24, slim: 12 }
-let ringLane = 0
+let ringLane = RING_LANES.normal
 export function setRingWidth(name) { ringLane = RING_LANES[name] ?? 0 }
 
 // Figure text only (the menus keep the system font). `textScale` is for layout that depends on text size.

@@ -1,0 +1,89 @@
+{
+ "repeats": 5,
+ "rows": [
+  {
+   "case": "demo chrM, 4 bedGraph files",
+   "tool": "OrbiT",
+   "load": 80
+  },
+  {
+   "case": "demo chrM, 4 bedGraph files",
+   "tool": "igv.js 3.8.10",
+   "load": 1042
+  },
+  {
+   "case": "demo chrM, 4 bedGraph files",
+   "tool": "jbrowse-web-v4.3.0",
+   "load": 1347
+  },
+  {
+   "case": "demo chrM, 4 bedGraph files",
+   "tool": "jbrowse-web-v5.0.0-beta.25",
+   "load": 238
+  },
+  {
+   "case": "2 genome-wide bigWig",
+   "tool": "OrbiT",
+   "load": 76,
+   "zoom": 49,
+   "pan": 134,
+   "chrom": 34,
+   "smooth": 35
+  },
+  {
+   "case": "2 genome-wide bigWig",
+   "tool": "igv.js 3.8.10",
+   "errors": {
+    "load": "Error: Error: Genome hs1 could not be loaded: the FASTA sequence file could not be read: url must be either a 'File', 'string', 'function', or 'Promise'. Actual"
+   }
+  },
+  {
+   "case": "2 genome-wide bigWig",
+   "tool": "jbrowse-web-v4.3.0",
+   "load": 1298,
+   "zoom": 914,
+   "pan": 591,
+   "chrom": 586
+  },
+  {
+   "case": "2 genome-wide bigWig",
+   "tool": "jbrowse-web-v5.0.0-beta.25",
+   "load": 202,
+   "zoom": 188,
+   "pan": 133,
+   "chrom": 36
+  },
+  {
+   "case": "8 genome-wide bigWig",
+   "tool": "OrbiT",
+   "load": 79,
+   "zoom": 47,
+   "pan": 148,
+   "chrom": 50,
+   "smooth": 48
+  },
+  {
+   "case": "8 genome-wide bigWig",
+   "tool": "igv.js 3.8.10",
+   "errors": {
+    "load": "Error: Error: Genome hs1 could not be loaded: the FASTA sequence file could not be read: url must be either a 'File', 'string', 'function', or 'Promise'. Actual"
+   }
+  },
+  {
+   "case": "8 genome-wide bigWig",
+   "tool": "jbrowse-web-v4.3.0",
+   "load": 1329,
+   "zoom": 932,
+   "pan": 635,
+   "chrom": 591
+  },
+  {
+   "case": "8 genome-wide bigWig",
+   "tool": "jbrowse-web-v5.0.0-beta.25",
+   "load": 238,
+   "zoom": 183,
+   "pan": 133,
+   "chrom": 58
+  }
+ ]
+}
