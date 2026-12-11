@@ -124,9 +124,11 @@ npm run vendor    # rebuilds vendor/bbi.bundle.js and its license notices
 
 ## Citing
 
-A paper is in preparation. Until it is out, please cite the GitHub page:
+A paper is in preparation. Until it is out, please cite the Zenodo archive:
 
-> Aktay-Kiselman, S. OrbiT. https://github.com/orbit-viewer/orbit-viewer.github.io
+> Aktay-Kiselman, S. OrbiT. Zenodo. https://doi.org/10.5281/zenodo.25092476
+
+That DOI points to the latest release; each release also has its own DOI on the same page.
 
 GitHub's "Cite this repository" button uses `CITATION.cff`.
 
