@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- **View → Gene rings**: fill, normal or slim gene and motif rings in the circular view.
+- License shown on the start screen.
+
 ### Fixed
 - Very large bedGraph, annotation and FASTA files now say they are too large, instead of reporting no data.
 

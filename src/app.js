@@ -33,7 +33,7 @@ import {
 import { openBigWig, openBedGraph, getBinnedValues } from './parse-bigwig.js'
 import { transformBins, gaussBins } from './signal.js'
 import { parseAnnotation, parseGenBank, parseGtfLines, normChrom, compareChroms, rcrsGenesToHs1 } from './parse-annotation.js'
-import { drawScene, fmtVal, setTextStyle } from './draw.js'
+import { drawScene, fmtVal, setTextStyle, setRingWidth } from './draw.js'
 import { drawLinear, LEFT } from './draw-linear.js'
 import { TAU } from './render.js'
 import { attachZoomPan, attachLinearZoomPan, fracOf, radiusOf } from './interaction.js'
@@ -1030,6 +1030,18 @@ attachLinearZoomPan(svg, () => (mode === 'linear' ? genome : null), () => scene?
 rebuildPanel()
 
 // Test/debug hook.
+// Ring width is a per-browser preference, like the text settings.
+function applyRingWidth(name) {
+  $('ring-select').value = name
+  setRingWidth($('ring-select').value)
+  requestRender()
+}
+$('ring-select').addEventListener('change', (e) => {
+  applyRingWidth(e.target.value)
+  try { localStorage.setItem('orbit-rings', e.target.value) } catch {}
+})
+try { const saved = localStorage.getItem('orbit-rings'); if (saved) applyRingWidth(saved) } catch {}
+
 // Demo data: the button on the empty screen, or a link ending in ?demo.
 async function loadDemo() {
   const button = $('load-demo')
