@@ -45,6 +45,10 @@
     svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
     svg:active { cursor: grabbing; }
     #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); pointer-events: none; line-height: 1.6; }
+    #load-demo { pointer-events: auto; }
+    #mode-toggle { align-self: stretch; padding: 0 7px; display: flex; align-items: center; }
+    #mode-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; cursor: inherit; }
+    #mode-toggle[data-mode="circular"] .to-circular, #mode-toggle[data-mode="linear"] .to-linear { display: none; }
     #error-banner { position: absolute; top: 0; left: 0; right: 0; background: #c0392b; color: white; padding: 8px 12px; display: none; z-index: 5; }
     #tooltip { position: absolute; pointer-events: none; background: var(--fg); color: var(--bg); padding: 4px 8px; border-radius: 4px; font-size: 12px; display: none; white-space: pre; z-index: 4; }
     #status { position: absolute; left: 10px; bottom: 8px; color: var(--muted); font-size: 12px; pointer-events: none; }
@@ -111,6 +115,10 @@
     <datalist id="search-list"></datalist>
     <select id="chrom" title="Chromosome" hidden></select>
     <span class="spacer"></span>
+    <!-- Shows the view it switches to: a line while circular, a circle while linear. -->
+    <button id="mode-toggle" type="button" data-mode="linear" title="Switch to circular view (V)" aria-label="Switch to circular view">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><line class="to-linear" x1="1.5" y1="8" x2="14.5" y2="8" /><circle class="to-circular" cx="8" cy="8" r="6" /></svg>
+    </button>
     <div class="menu">
       <button aria-haspopup="true" aria-expanded="false">View ▾</button>
       <div class="menu-list" hidden>
@@ -169,7 +177,7 @@
     <div id="canvas-area">
       <div id="error-banner"></div>
       <div id="scroller"><svg id="canvas"><g id="viewport"></g><g id="overlay" pointer-events="none"></g><g id="selection" pointer-events="none"></g></svg></div>
-      <div id="empty"><p><b>OrbiT: a genome viewer in your browser</b><br />Circular and linear views of genome signal and genes, with a motif finder.<br />Your files are never uploaded.<br /><br />Drop bigWig (.bw) and annotation (.bed / .gtf / .gff) files here<br />Plus/minus strand pairs (<code>x.plus.bw</code> + <code>x.minus.bw</code>) merge automatically</p></div>
+      <div id="empty"><p><b>OrbiT: a genome viewer in your browser</b><br />Circular and linear views of genome signal and genes, with a motif finder.<br />Your files are never uploaded.<br /><br />Drop bigWig (.bw) and annotation (.bed / .gtf / .gff) files here<br />Plus/minus strand pairs (<code>x.plus.bw</code> + <code>x.minus.bw</code>) merge automatically<br /><br /><button id="load-demo" type="button">Load demo data</button><br /><small>Human mitochondrial PRO-seq, control and heat shock (GSE89230)</small></p></div>
       <div id="tooltip"></div>
       <div id="help" hidden>
         <h2>Help &amp; about <button id="help-close" style="float:right">×</button></h2>

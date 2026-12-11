@@ -40,6 +40,8 @@ This opens OrbiT in your default browser (<http://localhost:8765>). If it does n
 
 ## Load data
 
+To try it first, click **Load demo data** on the start screen, or open <https://orbit-viewer.github.io/?demo>. It shows human mitochondrial PRO-seq before and after heat shock ([details](demo/README.md)).
+
 Drop files on the page, or click **Open files…**. You can mix types.
 
 - **bigWig** (`.bw`, `.bigwig`). Name a strand pair `x.plus.bw` + `x.minus.bw` (also `pl/mn`, `pls/mns`, `pos/neg`, `positive/negative`, `fwd/rev`, `forward/reverse`, `forw/rev`, `fw/rv`, `watson/crick`, optionally with `strand` as in `plusStrand`; set off by `.`, `_` or `-`, any case; the rest of the two names must match) and they merge into one mirrored track: plus above the baseline, minus below, two colours. Opening the second strand file later pairs it with the first automatically. If two names do not auto-merge, use **merge as + with…** on the track that should be plus and pick the minus track. A merged track (manual or automatic) has **Swap +/−** and **Split** buttons. Saved sessions do not remember manual merges. A single signed bigWig (minus stored as negative values) also works, as one colour.
@@ -60,8 +62,8 @@ The DNA comes from the assembly you loaded with **Fetch annotation…** (downloa
 
 ## Find your way around
 
-- **Circular view** (default). A legend at the top right gives each ring's colour and name, innermost first. bp 1 is marked, at 12 o'clock in the full view, and bp increases clockwise (hint in the centre). A live readout shows the position under the cursor, with the gene name when over one. When zoomed, a minimap at top left shows the current window as a highlighted arc; click it to jump.
-- **Linear view**. Press `v` or use **View** in the header. Ruler on top, tracks stacked below, strand pairs mirrored about a centre line. Panning and zooming stop at both sequence ends; to look across the join of a circular genome, use the circular view. Position is kept when you switch views (a window that crosses the join moves to fit inside the ends).
+- **Circular view**. A legend at the top right gives each ring's colour and name, innermost first. bp 1 is marked, at 12 o'clock in the full view, and bp increases clockwise (hint in the centre). A live readout shows the position under the cursor, with the gene name when over one. When zoomed, a minimap at top left shows the current window as a highlighted arc; click it to jump.
+- **Linear view** (default). Switch with the circle/line button left of **View**, with `v`, or from the **View** menu. Ruler on top, tracks stacked below, strand pairs mirrored about a centre line. Panning and zooming stop at both sequence ends; to look across the join of a circular genome, use the circular view. Position is kept when you switch views (a window that crosses the join moves to fit inside the ends).
 
 | Action | Effect |
 | --- | --- |
