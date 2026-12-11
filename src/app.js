@@ -40,6 +40,7 @@ import { attachZoomPan, attachLinearZoomPan, fracOf, radiusOf } from './interact
 import { renderTrackPanel } from './ui.js'
 import { withExons } from './exons.js'
 import { attachFeedback } from './feedback.js'
+import { fetchDemoFiles } from './demo.js'
 import { layoutHits, genbankSequence } from './motif.js'
 import { createMotifTools } from './motif-tools.js'
 import { exportSvg, exportPng, exportHtml } from './export.js'
@@ -887,6 +888,10 @@ function setMode(next) {
   setWrap(mode === 'circular')
   if (genome) genome = setView(genome, genome.view.start, genome.view.span)
   $('mode-btn').textContent = mode === 'linear' ? 'Circular view' : 'Linear view'
+  const label = `Switch to ${mode === 'linear' ? 'circular' : 'linear'} view`
+  $('mode-toggle').title = `${label} (V)`
+  $('mode-toggle').setAttribute('aria-label', label)
+  $('mode-toggle').dataset.mode = mode
   overlay.replaceChildren()
   $('pos').textContent = ''
   requestRender()
@@ -895,6 +900,7 @@ const setShared = (on) => { ySettings.shared = on; ySettings.sharedLock = null; 
 const toggleStyle = () => { ySettings.bars = !ySettings.bars; [ySettings.shared, ySettings.sharedOther] = [ySettings.sharedOther, ySettings.shared]; ySettings.sharedLock = null; ySettings.gain.clear(); rebuildPanel(); requestRender() }
 const toggleMode = () => setMode(mode === 'linear' ? 'circular' : 'linear')
 $('mode-btn').addEventListener('click', toggleMode)
+$('mode-toggle').addEventListener('click', toggleMode)
 const KEYS = {
   v: toggleMode,
   r: () => { genome = resetView(genome); ySettings.gain.clear(); requestRender() },
@@ -1023,4 +1029,22 @@ attachLinearZoomPan(svg, () => (mode === 'linear' ? genome : null), () => scene?
 rebuildPanel()
 
 // Test/debug hook.
+// Demo data: the button on the empty screen, or a link ending in ?demo.
+async function loadDemo() {
+  const button = $('load-demo')
+  if (button.disabled) return
+  button.disabled = true
+  try {
+    await handleFiles(await fetchDemoFiles())
+    setShared(true) // control and heat shock on one Y scale, so heights compare
+    rebuildPanel()
+  } catch (err) {
+    showError(`Couldn't load the demo data (${err.message})`)
+  } finally {
+    button.disabled = false
+  }
+}
+$('load-demo').addEventListener('click', loadDemo)
+if (new URLSearchParams(location.search).has('demo')) loadDemo()
+
 window.orbit = { get genome() { return genome }, get tracks() { return trackList }, handleFiles }
