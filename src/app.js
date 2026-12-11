@@ -41,6 +41,7 @@ import { renderTrackPanel } from './ui.js'
 import { withExons } from './exons.js'
 import { attachFeedback } from './feedback.js'
 import { fetchDemoFiles } from './demo.js'
+import { readText } from './read-text.js'
 import { layoutHits, genbankSequence } from './motif.js'
 import { createMotifTools } from './motif-tools.js'
 import { exportSvg, exportPng, exportHtml } from './export.js'
@@ -415,7 +416,7 @@ async function handleFiles(files) {
   }
   for (const file of annotations) {
     try {
-      const text = await file.text()
+      const text = await readText(file, file.name)
       const features = parseAnnotation(text, file.name)
       if (!features.length) throw new Error('no features found')
       addAnnotationTrack(file.name, features)
