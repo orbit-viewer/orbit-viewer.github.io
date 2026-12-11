@@ -9,5 +9,6 @@ authors:
 version: 1.1.0
 date-released: "2026-12-11"
 license: MIT
+doi: 10.5281/zenodo.25092476
 url: "https://orbit-viewer.github.io/"
 repository-code: "https://github.com/orbit-viewer/orbit-viewer.github.io"
