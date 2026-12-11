@@ -50,7 +50,7 @@ Chromosome names `chrM`, `MT` and `M` count as the same. If a signal file has se
 
 BAM, CRAM and wig are not read; convert to bigWig or bedGraph first (for example with `bamCoverage`). OrbiT does no normalisation, so scale samples (CPM, spike-ins) before loading if you compare them.
 
-Small test files (`chrM.plus.bw`, `chrM.minus.bw`, `sample.bed`) are in [`test/fixtures/`](../../tree/dev/test/fixtures) on the `dev` branch.
+Small test files (`chrM.plus.bw`, `chrM.minus.bw`, `sample.bed`) are in [`test/fixtures/`](test/fixtures).
 
 ## Motif finder
 
@@ -112,7 +112,13 @@ Each track card has visibility, colour, order (drag the `⠿` handle or use ↑/
 
 ## Development
 
-Tests, specs and build scripts live on the [`dev` branch](../../tree/dev).
+The app has no build step. Node.js is needed only for the tests and for rebuilding the bundled bigWig reader:
+
+```
+npm ci
+npm test          # unit tests
+npm run vendor    # rebuilds vendor/bbi.bundle.js and its license notices
+```
 
 ## Citing
 
