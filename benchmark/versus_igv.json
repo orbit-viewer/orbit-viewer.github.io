@@ -1,0 +1,23 @@
+{
+ "date": "2026-12-11",
+ "chromium": "159.0.8154.6",
+ "repeats": 5,
+ "rows": [
+  {
+   "case": "2 genome-wide bigWig",
+   "tool": "igv.js 3.8.10",
+   "load": 1019,
+   "zoom": 48,
+   "pan": 3283,
+   "chrom": 648
+  },
+  {
+   "case": "8 genome-wide bigWig",
+   "tool": "igv.js 3.8.10",
+   "load": 1010,
+   "zoom": 348,
+   "pan": 136,
+   "chrom": 668
+  }
+ ]
+}

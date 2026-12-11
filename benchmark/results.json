@@ -1,0 +1,371 @@
+{
+ "date": "2026-12-11",
+ "versions": {
+  "chromium": "159.0.8154.6",
+  "firefox": "159.0",
+  "webkit": "27.2"
+ },
+ "repeats": 3,
+ "rows": [
+  {
+   "browser": "chromium",
+   "case": "bigWig, 1 strand pair",
+   "bytes": 420418784,
+   "load": {
+    "ms": 54
+   },
+   "zoom": {
+    "ms": 6
+   },
+   "pan": {
+    "ms": 6
+   },
+   "view": {
+    "ms": 8
+   },
+   "chrom": {
+    "ms": 8
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "bigWig, 4 strand pairs",
+   "bytes": 2789540051,
+   "load": {
+    "ms": 63
+   },
+   "zoom": {
+    "ms": 13
+   },
+   "pan": {
+    "ms": 10
+   },
+   "view": {
+    "ms": 14
+   },
+   "chrom": {
+    "ms": 15
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "bedGraph 10 MB",
+   "bytes": 9999996,
+   "load": {
+    "ms": 156
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "bedGraph 50 MB",
+   "bytes": 49999979,
+   "load": {
+    "ms": 563
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "bedGraph 100 MB",
+   "bytes": 99999997,
+   "load": {
+    "ms": 1093
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "bedGraph 250 MB",
+   "bytes": 249999972,
+   "load": {
+    "ms": 2542
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "bedGraph 500 MB",
+   "bytes": 499999999,
+   "load": {
+    "ms": 4856
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "bedGraph 900 MB",
+   "bytes": 899999986,
+   "load": {
+    "error": "Couldn't read \"s900MB\": no bedGraph data lines found"
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "GTF 50 MB",
+   "bytes": 49999885,
+   "load": {
+    "ms": 477
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "GTF 250 MB",
+   "bytes": 249999896,
+   "load": {
+    "ms": 2280
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "GTF 500 MB",
+   "bytes": 499999924,
+   "load": {
+    "ms": 4451
+   }
+  },
+  {
+   "browser": "chromium",
+   "case": "GTF 790 MB",
+   "bytes": 789999974,
+   "load": {
+    "error": "Couldn't parse \"g790MB.gtf\": no features found"
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "bigWig, 1 strand pair",
+   "bytes": 420418784,
+   "load": {
+    "ms": 46
+   },
+   "zoom": {
+    "ms": 7
+   },
+   "pan": {
+    "ms": 6
+   },
+   "view": {
+    "ms": 8
+   },
+   "chrom": {
+    "ms": 9
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "bigWig, 4 strand pairs",
+   "bytes": 2789540051,
+   "load": {
+    "ms": 57
+   },
+   "zoom": {
+    "ms": 13
+   },
+   "pan": {
+    "ms": 13
+   },
+   "view": {
+    "ms": 17
+   },
+   "chrom": {
+    "ms": 18
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "bedGraph 10 MB",
+   "bytes": 9999996,
+   "load": {
+    "ms": 107
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "bedGraph 50 MB",
+   "bytes": 49999979,
+   "load": {
+    "ms": 417
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "bedGraph 100 MB",
+   "bytes": 99999997,
+   "load": {
+    "ms": 808
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "bedGraph 250 MB",
+   "bytes": 249999972,
+   "load": {
+    "ms": 1920
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "bedGraph 500 MB",
+   "bytes": 499999999,
+   "load": {
+    "ms": 3919
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "bedGraph 900 MB",
+   "bytes": 899999986,
+   "load": {
+    "ms": 7000
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "GTF 50 MB",
+   "bytes": 49999885,
+   "load": {
+    "ms": 482
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "GTF 250 MB",
+   "bytes": 249999896,
+   "load": {
+    "ms": 2300
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "GTF 500 MB",
+   "bytes": 499999924,
+   "load": {
+    "ms": 4759
+   }
+  },
+  {
+   "browser": "firefox",
+   "case": "GTF 790 MB",
+   "bytes": 789999974,
+   "load": {
+    "ms": 7629
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "bigWig, 1 strand pair",
+   "bytes": 420418784,
+   "load": {
+    "ms": 44
+   },
+   "zoom": {
+    "ms": 6
+   },
+   "pan": {
+    "ms": 6
+   },
+   "view": {
+    "ms": 7
+   },
+   "chrom": {
+    "ms": 8
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "bigWig, 4 strand pairs",
+   "bytes": 2789540051,
+   "load": {
+    "ms": 56
+   },
+   "zoom": {
+    "ms": 13
+   },
+   "pan": {
+    "ms": 12
+   },
+   "view": {
+    "ms": 14
+   },
+   "chrom": {
+    "ms": 17
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "bedGraph 10 MB",
+   "bytes": 9999996,
+   "load": {
+    "ms": 115
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "bedGraph 50 MB",
+   "bytes": 49999979,
+   "load": {
+    "ms": 430
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "bedGraph 100 MB",
+   "bytes": 99999997,
+   "load": {
+    "ms": 758
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "bedGraph 250 MB",
+   "bytes": 249999972,
+   "load": {
+    "ms": 1873
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "bedGraph 500 MB",
+   "bytes": 499999999,
+   "load": {
+    "ms": 3675
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "bedGraph 900 MB",
+   "bytes": 899999986,
+   "load": {
+    "ms": 6458
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "GTF 50 MB",
+   "bytes": 49999885,
+   "load": {
+    "ms": 365
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "GTF 250 MB",
+   "bytes": 249999896,
+   "load": {
+    "ms": 1752
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "GTF 500 MB",
+   "bytes": 499999924,
+   "load": {
+    "ms": 3470
+   }
+  },
+  {
+   "browser": "webkit",
+   "case": "GTF 790 MB",
+   "bytes": 789999974,
+   "load": {
+    "ms": 5489
+   }
+  }
+ ]
+}
