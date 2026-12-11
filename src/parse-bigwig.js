@@ -1,3 +1,4 @@
+import { readText } from './read-text.js'
 import { BigWig } from '../vendor/bbi.bundle.js'
 
 export async function openBigWig(filehandle) {
@@ -19,9 +20,7 @@ export async function openBigWig(filehandle) {
 // Returns the same shape as openBigWig. Chrom sizes are only the largest end seen.
 // ponytail: getFeatures scans linearly; add a sorted index if big genomes ever matter.
 export async function openBedGraph(file) {
-  let stream = file.stream()
-  if (/\.gz$/i.test(file.name)) stream = stream.pipeThrough(new DecompressionStream('gzip'))
-  const text = await new Response(stream).text()
+  const text = await readText(file, file.name)
   const byChrom = new Map()
   const chromSizes = {}
   let unit = Infinity

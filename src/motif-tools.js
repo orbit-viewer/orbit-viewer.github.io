@@ -1,4 +1,5 @@
 // Motif finder: the popup, where the DNA comes from, and cached hits per motif and chromosome.
+import { readText } from './read-text.js'
 import { PRESETS, cleanMotif, complement, findHits, parseFasta } from './motif.js'
 import { normChrom } from './parse-annotation.js'
 import { readTwoBit, httpRange } from './twobit.js'
@@ -146,8 +147,7 @@ export function createMotifTools({ addMotif, addSequences, redraw, notify }) {
   })
   async function loadFasta(file) {
     try {
-      const stream = /\.gz$/i.test(file.name) ? file.stream().pipeThrough(new DecompressionStream('gzip')) : file.stream()
-      const map = parseFasta(await new Response(stream).text())
+      const map = parseFasta(await readText(file, file.name))
       if (!map.size) throw new Error('no ">" records found')
       setRecords(map, { label: file.name })
       redraw()

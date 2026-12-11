@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Very large bedGraph, annotation and FASTA files now say they are too large, instead of reporting no data.
+
 ## 1.1.0 (2026-12-11)
 
 ### Added
