@@ -1036,6 +1036,7 @@ async function loadDemo() {
   button.disabled = true
   try {
     await handleFiles(await fetchDemoFiles())
+    uniform.on = true // plus and minus get the same colours in both samples
     setShared(true) // control and heat shock on one Y scale, so heights compare
     rebuildPanel()
   } catch (err) {
