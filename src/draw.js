@@ -22,6 +22,11 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 const SYSTEM_FONT = 'system-ui, -apple-system, Segoe UI, sans-serif'
 const SIZES = { small: 0.85, normal: 1, large: 1.25 }
 
+// Width of one lane of a gene or motif ring in the circular view; 0 fills the disk.
+const RING_LANES = { fill: 0, normal: 24, slim: 12 }
+let ringLane = 0
+export function setRingWidth(name) { ringLane = RING_LANES[name] ?? 0 }
+
 // Figure text only (the menus keep the system font). `textScale` is for layout that depends on text size.
 let family = SYSTEM_FONT
 export let textScale = 1
@@ -155,7 +160,9 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
   text(g, '↻ bp increases clockwise', 0, full ? 24 : 38, { 'font-size': 9, fill: theme.muted, 'text-anchor': 'middle' })
 
   const owners = ringOwners(tracks)
-  scene.bands = computeTrackBands(owners, { minRadius: minRadius + 34, maxRadius, bandGap: 4 })
+  const rings = !ringLane ? owners : owners.map((t) => (t.type === 'annotation'
+    ? { ...t, maxHeight: ringLane * (t.laneCount || 1) * (t.weight || 1) + 4 } : t))
+  scene.bands = computeTrackBands(rings, { minRadius: minRadius + 34, maxRadius, bandGap: 4 })
   const ys = ySettings || {}
 
   const { bandMax, sharedMax } = prepareSignalBands(scene.bands, tracks, data)

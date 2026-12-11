@@ -5,11 +5,23 @@
 export const TAU = 2 * Math.PI
 
 export function computeTrackBands(visibleTracks, { minRadius, maxRadius, bandGap = 4 }) {
-  const total = visibleTracks.reduce((s, t) => s + (t.weight || 1), 0)
-  const unit = (maxRadius - minRadius) / total
-  let cursor = minRadius
+  // Rings share the radius by weight. A ring with maxHeight never exceeds it: the
+  // spare room goes to the others, or, if all are capped, stays in the middle.
+  const weight = (t) => t.weight || 1
+  const heights = new Map()
+  let room = maxRadius - minRadius
+  let open = visibleTracks
+  for (;;) {
+    const unit = room / open.reduce((s, t) => s + weight(t), 0)
+    const capped = open.filter((t) => t.maxHeight < unit * weight(t))
+    if (!capped.length) { for (const t of open) heights.set(t, unit * weight(t)); break }
+    for (const t of capped) { heights.set(t, t.maxHeight); room -= t.maxHeight }
+    open = open.filter((t) => !heights.has(t))
+    if (!open.length) break
+  }
+  let cursor = open.length ? minRadius : maxRadius - [...heights.values()].reduce((s, h) => s + h, 0)
   return visibleTracks.map((track) => {
-    const h = unit * (track.weight || 1)
+    const h = heights.get(track)
     const band = { track, innerRadius: cursor + bandGap / 2, outerRadius: cursor + h - bandGap / 2 }
     cursor += h
     return band
