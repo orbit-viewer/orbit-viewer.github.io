@@ -8,6 +8,9 @@
 ### Added
 - Phone layout: full-width plot, track panel behind a **Tracks** button, a compact toolbar, track names above the tracks, and pinch to zoom.
 
+### Project
+- Contributing guide, code of conduct and issue templates.
+
 ## 1.2.0 (2026-12-11)
 
 ### Added
