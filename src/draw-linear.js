@@ -8,6 +8,10 @@ import { xOf, computeLinearBands, signalPathLinear, zeroLineY, featurePath, wrap
 
 export const LEFT = 150 // gutter for track names
 const RIGHT = 20
+const STACK_BELOW = 600 // narrower figures put each name above its track
+const stacked = (width) => width < STACK_BELOW
+// Space left and right of the plot.
+export const margins = (width) => (stacked(width) ? { left: 12, right: 12 } : { left: LEFT, right: RIGHT })
 const RULER_Y = 56
 const TOP = 84 // room under the ruler for the grid-distance bracket
 const END_LABEL_PAD = 70 // tick labels keep this far from the window-end labels
@@ -23,21 +27,27 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
   const { length, view } = genome
   const { start: vs, span } = view
   const full = span >= length
-  const x0 = LEFT
-  const w = Math.max(50, width - LEFT - RIGHT)
+  const narrow = stacked(width)
+  const { left: x0, right } = margins(width)
+  const w = Math.max(50, width - x0 - right)
   const scene = { mode: 'linear', plot: { x0, w, top: TOP, bottom: height - BOTTOM }, bands: [], height }
 
   const background = el('rect', { x: 0, y: 0, width, height, fill: theme.bg }, root)
   const g = el('g', {}, root)
-  if (height < TOP + BOTTOM + 60 || width < LEFT + 120) return scene
+  if (height < TOP + BOTTOM + 60 || width < x0 + 120) return scene
 
   // Header: kept in its own group, added last, so it can stay on top while the tracks scroll.
   const head = el('g', { 'data-sticky': '' })
   el('rect', { x: 0, y: 0, width, height: TOP - 2, fill: theme.bg }, head)
 
   // Gutter header: the chromosome (the window ends are printed on the ruler, in full).
-  text(head, genome.name, 12, 22, { 'font-size': 15, 'font-weight': 600, fill: theme.fg })
-  text(head, full ? `${length.toLocaleString('en-US')} bp` : `${Math.round(span).toLocaleString('en-US')} bp window`, 12, 40, { 'font-size': 11, fill: theme.muted })
+  const size = full ? `${length.toLocaleString('en-US')} bp` : `${Math.round(span).toLocaleString('en-US')} bp window`
+  if (narrow) {
+    text(head, `${genome.name} · ${size}`, x0 + w / 2, 30, { 'font-size': 12, 'font-weight': 600, fill: theme.fg, 'text-anchor': 'middle' }) // between minimap and ruler
+  } else {
+    text(head, genome.name, 12, 22, { 'font-size': 15, 'font-weight': 600, fill: theme.fg })
+    text(head, size, 12, 40, { 'font-size': 11, fill: theme.muted })
+  }
 
   // Minimap strip: whole genome with the window as a box (zoomed only).
   if (!full) {
@@ -84,10 +94,12 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
   const owners = ringOwners(tracks)
   // Full track names in the gutter, wrapped; a band is never shorter than its label.
   const labelLines = (t) => (t.type === 'signal' && t.group ? tracks.filter((m) => m.type === 'signal' && m.group === t.group) : [t])
-    .flatMap((m) => wrapName(m.name, Math.floor(20 / textScale)))
+    .flatMap((m) => wrapName(m.name, Math.floor((narrow ? (w - 80) / 6.5 : 20) / textScale)))
   const labels = new Map(owners.map((t) => [t.id, labelLines(t)]))
-  const minHeights = owners.map((t) => (labels.get(t.id).length + (t.type === 'signal' ? 1 : 0)) * 13 * textScale + 4)
-  scene.bands = computeLinearBands(owners, { top: TOP, bottom: height - BOTTOM, minHeights })
+  // Beside the plot a band must be as tall as its label; above it the label has its own row.
+  const minHeights = narrow ? [] : owners.map((t) => (labels.get(t.id).length + (t.type === 'signal' ? 1 : 0)) * 13 * textScale + 4)
+  const labelHeights = narrow ? owners.map((t) => labels.get(t.id).length * 13 * textScale + 3) : []
+  scene.bands = computeLinearBands(owners, { top: TOP, bottom: height - BOTTOM, minHeights, labelHeights })
   // Bands share the window until they reach their minimum height; past that the
   // scene grows taller than the window and the view scrolls.
   const fullHeight = Math.max(height, Math.ceil((scene.bands.at(-1)?.bottom ?? 0) + BOTTOM))
@@ -155,8 +167,14 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
       }
     }
     const names = labels.get(track.id)
-    names.forEach((n, i) => text(g, n, x0 - 8, top + 12 + i * 13 * textScale, { 'font-size': 11, fill: theme.fg, 'text-anchor': 'end' }))
-    if (rangeLine) text(g, rangeLine, x0 - 8, top + 12 + names.length * 13 * textScale, { 'font-size': 10, fill: theme.muted, 'text-anchor': 'end' })
+    if (narrow) {
+      const first = top - 4 - (names.length - 1) * 13 * textScale
+      names.forEach((n, i) => text(g, n, x0, first + i * 13 * textScale, { 'font-size': 11, fill: theme.fg }))
+      if (rangeLine) text(g, rangeLine, x0 + w, top - 4, { 'font-size': 10, fill: theme.muted, 'text-anchor': 'end' })
+    } else {
+      names.forEach((n, i) => text(g, n, x0 - 8, top + 12 + i * 13 * textScale, { 'font-size': 11, fill: theme.fg, 'text-anchor': 'end' }))
+      if (rangeLine) text(g, rangeLine, x0 - 8, top + 12 + names.length * 13 * textScale, { 'font-size': 10, fill: theme.muted, 'text-anchor': 'end' })
+    }
   }
 
   // bp 1 line across everything, drawn last so it stays visible.

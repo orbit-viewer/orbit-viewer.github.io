@@ -34,7 +34,7 @@ import { openBigWig, openBedGraph, getBinnedValues } from './parse-bigwig.js'
 import { transformBins, gaussBins } from './signal.js'
 import { parseAnnotation, parseGenBank, parseGtfLines, normChrom, compareChroms, rcrsGenesToHs1 } from './parse-annotation.js'
 import { drawScene, fmtVal, setTextStyle, setRingWidth } from './draw.js'
-import { drawLinear, LEFT } from './draw-linear.js'
+import { drawLinear, margins } from './draw-linear.js'
 import { TAU } from './render.js'
 import { attachZoomPan, attachLinearZoomPan, fracOf, radiusOf } from './interaction.js'
 import { attachPinch } from './pinch.js'
@@ -153,7 +153,7 @@ function requestRender() {
 
 // Length of the plot in pt: the linear width, or the outer ring.
 const plotLength = () => (mode === 'linear'
-  ? Math.max(50, svg.clientWidth - LEFT - 20) // 20 = RIGHT margin in draw-linear
+  ? Math.max(50, svg.clientWidth - margins(svg.clientWidth).left - margins(svg.clientWidth).right)
   : TAU * (Math.min(svg.clientWidth, scroller.clientHeight) / 2 - 48))
 
 async function fetchSignal(track, handle, autoBins) {
@@ -194,7 +194,7 @@ async function render() {
       return t.type === 'annotation' ? layoutAnnotation(annotationForChrom(t), start, span, genome.length, plotLength()) : t
     })
   const autoBins = mode === 'linear'
-    ? Math.max(180, Math.min(4000, Math.round((width - LEFT) / (ySettings.bars ? 1 : 2)))) // bars: one bin per pt, smoothed in pt
+    ? Math.max(180, Math.min(4000, Math.round((width - margins(width).left) / (ySettings.bars ? 1 : 2)))) // bars: one bin per pt, smoothed in pt
     : Math.max(180, Math.min(2000, Math.round((TAU * (Math.min(width, height) / 2 - 48)) / 2.5)))
   lastAutoBins = autoBins
 

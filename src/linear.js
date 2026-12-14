@@ -11,7 +11,7 @@ export const relAtX = (x, span, x0, w) => ((x - x0) / w) * span
 // Together, annotation bands take at most annotationShare of the height (all of it
 // without signal tracks); past that, lanes get thinner. The thickness slider
 // (weight, default 0.6 for annotation) then scales each one.
-export function computeLinearBands(tracks, { top, bottom, gap = 6, lane = 20, minSignal = 60, annotationShare = 0.3, minHeights = [] }) {
+export function computeLinearBands(tracks, { top, bottom, gap = 6, lane = 20, minSignal = 60, annotationShare = 0.3, minHeights = [], labelHeights = [] }) {
   const fixed = tracks.map((t) => (t.type === 'annotation' ? (t.laneCount || 1) * lane + 4 : 0))
   const flex = tracks.filter((t) => t.type !== 'annotation')
   const wanted = fixed.reduce((a, b) => a + b, 0)
@@ -19,12 +19,13 @@ export function computeLinearBands(tracks, { top, bottom, gap = 6, lane = 20, mi
   const shrink = wanted > room ? Math.max(0, room) / wanted : 1
   fixed.forEach((h, i) => { fixed[i] = h * shrink * ((tracks[i].weight || 0.6) / 0.6) })
   const flexWeight = flex.reduce((s, t) => s + (t.weight || 1), 0)
-  const used = fixed.reduce((a, b) => a + b, 0) + gap * tracks.length
+  const used = fixed.reduce((a, b) => a + b, 0) + gap * tracks.length + labelHeights.reduce((a, b) => a + b, 0)
   const free = Math.max(minSignal * flex.length, bottom - top - used)
   let y = top
   return tracks.map((track, i) => {
     // minHeights: room for the track's label, however thin the band would be.
     const h = Math.max(minHeights[i] ?? 0, track.type === 'annotation' ? fixed[i] : (free * (track.weight || 1)) / flexWeight)
+    y += labelHeights[i] ?? 0 // a row for the name, when it sits above the band
     const band = { track, top: y, bottom: y + h }
     y += h + gap
     return band

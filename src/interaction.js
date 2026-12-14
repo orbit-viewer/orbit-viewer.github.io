@@ -41,6 +41,7 @@ const zoomToFracs = (genome, a, b) => zoomToRange(genome, genome.view.start + Ma
 // null while this mode is inactive.
 export function attachLinearZoomPan(svgEl, getGenome, getPlot, onChange, onClick, discrete = () => false, layer = null) {
   let lastX = null
+  let lastY = 0
   let anchor = null // { frac, x } while Shift+dragging a region
   const highlight = layer && selection(layer, () => { if (anchor) { anchor = null; lastX = null } })
   let acc = 0
@@ -76,6 +77,7 @@ export function attachLinearZoomPan(svgEl, getGenome, getPlot, onChange, onClick
   svgEl.addEventListener('pointerdown', (event) => {
     if (!getGenome() || !getPlot()) return
     lastX = xIn(event)
+    lastY = event.clientY
     anchor = highlight && event.shiftKey && lastX >= getPlot().x0 ? { frac: fracAt(event), x: lastX } : null
     moved = 0
     svgEl.setPointerCapture(event.pointerId)
@@ -88,7 +90,10 @@ export function attachLinearZoomPan(svgEl, getGenome, getPlot, onChange, onClick
     const x = xIn(event)
     const dx = x - lastX
     lastX = x
-    moved += Math.abs(dx)
+    // A finger has no wheel, so dragging up and down scrolls tracks that don't fit.
+    if (event.pointerType === 'touch') svgEl.parentElement.scrollTop -= event.clientY - lastY
+    moved += Math.abs(dx) + Math.abs(event.clientY - lastY)
+    lastY = event.clientY
     if (anchor) {
       const { x0, w, bottom } = getPlot()
       const [a, b] = [anchor.frac, fracAt(event)].sort((p, q) => p - q)

@@ -19,6 +19,10 @@ export function attachPinch(el, onPinch) {
   let cancelling = false
   const at = (e) => ({ x: e.clientX, y: e.clientY })
 
+  // iOS Safari zooms the page on a pinch unless its own events are cancelled.
+  const box = el.parentElement
+  for (const type of ['gesturestart', 'gesturechange', 'touchmove']) box.addEventListener(type, (e) => e.preventDefault(), { passive: false })
+
   el.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch') return
     if (e.isPrimary) { fingers.clear(); pinching = false }

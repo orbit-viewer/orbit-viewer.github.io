@@ -55,3 +55,11 @@ test('featurePath draws an arrow tip toward the strand direction', () => {
   assert.match(featurePath(0, 100, 0, 20, '+'), /100,10/)
   assert.match(featurePath(0, 100, 0, 20, '-'), /0,10Z$/)
 })
+
+test('computeLinearBands reserves a label row above each band', () => {
+  const tracks = [{ type: 'signal', weight: 1 }, { type: 'signal', weight: 1 }]
+  const [a, b] = computeLinearBands(tracks, { top: 0, bottom: 500, gap: 10, labelHeights: [20, 20] })
+  assert.equal(a.top, 20)
+  assert.equal(b.top, a.bottom + 10 + 20)
+  assert.equal(b.bottom + 10, 500)
+})

@@ -43,6 +43,7 @@
     #canvas-area { user-select: none; -webkit-user-select: none; }
     #scroller { position: absolute; inset: 0; overflow: hidden auto; }
     svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    #canvas-area, #scroller { touch-action: none; } /* iOS Safari ignores touch-action on the SVG itself */
     svg:active { cursor: grabbing; }
     #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); pointer-events: none; line-height: 1.6; }
     #load-demo, #license-link { pointer-events: auto; }
