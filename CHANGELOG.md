@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Phone layout: full-width plot, track panel behind a **Tracks** button, a compact toolbar, and pinch to zoom.
+
 ## 1.2.0 (2026-12-11)
 
 ### Added

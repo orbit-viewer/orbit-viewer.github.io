@@ -37,6 +37,7 @@ import { drawScene, fmtVal, setTextStyle, setRingWidth } from './draw.js'
 import { drawLinear, LEFT } from './draw-linear.js'
 import { TAU } from './render.js'
 import { attachZoomPan, attachLinearZoomPan, fracOf, radiusOf } from './interaction.js'
+import { attachPinch } from './pinch.js'
 import { renderTrackPanel } from './ui.js'
 import { withExons } from './exons.js'
 import { attachFeedback } from './feedback.js'
@@ -1025,6 +1026,16 @@ showTheme(document.documentElement.dataset.theme)
 // Each attach is active only in its own mode (getGenome returns null otherwise).
 // The full linear view has no rotation, so it always starts at bp 1.
 const setGenome = (next) => { genome = next; requestRender() }
+// Before the drag handlers, so a second finger can take over from them.
+attachPinch(svg, ({ factor, x, y, dx }) => {
+  if (!genome) return
+  if (mode === 'circular') return setGenome(zoomAt(genome, factor, fracOf(svg, { clientX: x, clientY: y })))
+  const plot = scene?.plot
+  if (!plot) return
+  const frac = Math.min(1, Math.max(0, (x - svg.getBoundingClientRect().left - plot.x0) / plot.w))
+  const moved = panBy(genome, -(dx / plot.w) * genome.view.span)
+  setGenome(zoomAt(moved, factor, frac))
+})
 attachZoomPan(svg, () => (mode === 'circular' ? genome : null), setGenome, onSvgClick, $('selection'), () => scene && { inner: scene.minRadius, outer: scene.rulerR })
 attachLinearZoomPan(svg, () => (mode === 'linear' ? genome : null), () => scene?.plot, setGenome, onSvgClick, () => ySettings.bars, $('selection'))
 rebuildPanel()
@@ -1062,3 +1073,7 @@ $('load-demo').addEventListener('click', loadDemo)
 if (new URLSearchParams(location.search).has('demo')) loadDemo()
 
 window.orbit = { get genome() { return genome }, get tracks() { return trackList }, handleFiles }
+
+// Narrow screens: the header menu and the track panel open on demand.
+$('menu-btn').addEventListener('click', () => document.querySelector('header').classList.toggle('open'))
+$('tracks-btn').addEventListener('click', () => document.body.classList.toggle('tracks-open'))

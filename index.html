@@ -104,6 +104,24 @@
     #motif-assembly { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px; width: 140px; }
     #search { width: 170px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px; }
     kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-size: 11px; }
+    .narrow, .touch-hint { display: none; }
+    #help { max-height: 100%; overflow: auto; box-sizing: border-box; }
+    @media (pointer: coarse) {
+      .touch-hint { display: block; }
+      .mouse-hint { display: none; }
+      button, select { min-height: 34px; }
+      /* iOS zooms the page when a smaller text field gets focus. */
+      #search, #motif-assembly, #motif-own input, #feature-form textarea, #feature-form input { font-size: 16px; }
+    }
+    @media (max-width: 720px) {
+      body { height: 100dvh; }
+      .narrow { display: block; }
+      header h1 { margin: 0; }
+      header:not(.open) > :is(#fetch-annotation, #search, #chrom, .menu, #feature-btn, #help-btn) { display: none; }
+      .menu-list { position: fixed; top: auto; left: 8px; right: 8px; bottom: 8px; max-height: 70vh; overflow: auto; }
+      aside { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 55vh; border-left: 0; border-top: 1px solid var(--line); z-index: 7; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.18); }
+      body:not(.tracks-open) aside { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -116,6 +134,8 @@
     <datalist id="search-list"></datalist>
     <select id="chrom" title="Chromosome" hidden></select>
     <span class="spacer"></span>
+    <button id="tracks-btn" class="narrow" type="button">Tracks</button>
+    <button id="menu-btn" class="narrow" type="button" aria-label="More">☰</button>
     <!-- Shows the view it switches to: a line while circular, a circle while linear. -->
     <button id="mode-toggle" type="button" data-mode="linear" title="Switch to circular view (V)" aria-label="Switch to circular view">
       <svg viewBox="0 0 16 16" aria-hidden="true"><line class="to-linear" x1="1.5" y1="8" x2="14.5" y2="8" /><circle class="to-circular" cx="8" cy="8" r="6" /></svg>
@@ -193,6 +213,8 @@
         scroll: zoom at cursor (over the track names: scroll the tracks, when they don't all fit) · drag: pan (rotate in circular view)<br />
         <kbd>Shift</kbd>+drag: highlight a region and zoom to it (<kbd>Esc</kbd> cancels)<br />
         double-click: zoom in (<kbd>Shift</kbd> out) · click a feature: zoom to it<br />
+        <b>Touch</b><br />
+        pinch: zoom · drag: pan (rotate in circular view) · tap a feature: zoom to it<br />
         <b>Keyboard</b><br />
         <kbd>/</kbd> search · <kbd>R</kbd> reset view · <kbd>V</kbd> circular / linear · <kbd>?</kbd> this panel · <kbd>Esc</kbd> close<br />
         <kbd>+</kbd> <kbd>-</kbd> zoom in / out 25% · <kbd>←</kbd> <kbd>→</kbd> pan 12% (<kbd>Shift</kbd> 50%)<br />
@@ -237,7 +259,8 @@
         </div>
       </div>
       <div id="track-list"></div>
-      <p class="hint">Scroll: zoom at cursor · drag: rotate or pan · <kbd>Shift</kbd>+drag: zoom to region · double-click: zoom in (<kbd>Shift</kbd> out) · click a feature: zoom to it · <kbd>R</kbd>: reset · <kbd>?</kbd>: shortcuts</p>
+      <p class="hint touch-hint">Pinch: zoom · drag: rotate or pan · tap a feature: zoom to it</p>
+      <p class="hint mouse-hint">Scroll: zoom at cursor · drag: rotate or pan · <kbd>Shift</kbd>+drag: zoom to region · double-click: zoom in (<kbd>Shift</kbd> out) · click a feature: zoom to it · <kbd>R</kbd>: reset · <kbd>?</kbd>: shortcuts</p>
     </aside>
   </main>
   <script type="module" src="src/app.js"></script>
