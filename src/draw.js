@@ -25,6 +25,7 @@ const SIZES = { small: 0.85, normal: 1, large: 1.25 }
 // Width of one lane of a gene or motif ring in the circular view (normal unless chosen); 0 fills the disk.
 const RING_LANES = { fill: 0, normal: 24, slim: 12 }
 let ringLane = RING_LANES.normal
+const MOTIF_MIN_PX = 2 // narrowest drawn motif hit, in px along the ring
 export function setRingWidth(name) { ringLane = RING_LANES[name] ?? 0 }
 
 // Figure text only (the menus keep the system font). `textScale` is for layout that depends on text size.
@@ -266,6 +267,15 @@ function drawAnnotation(parent, band, genome, theme) {
     const outer = innerRadius + (lane + 1) * laneH - 0.5
     const mid = (inner + outer) / 2
     for (const seg of visibleSegments(f, length, vs, span)) {
+      // A motif hit is a few bp, far less than a pixel on a whole genome: keep it visible at a minimum arc width.
+      if (track.motif) {
+        const minRel = (MOTIF_MIN_PX / (TAU * mid)) * span
+        if (seg.rel1 - seg.rel0 < minRel) {
+          const c = (seg.rel0 + seg.rel1) / 2
+          seg.rel0 = Math.max(0, c - minRel / 2)
+          seg.rel1 = Math.min(span, c + minRel / 2)
+        }
+      }
       // Arrow tip only when the tip end is really the feature end.
       const strand = f.strand === '+' && !seg.clippedEnd ? '+' : f.strand === '-' && !seg.clippedStart ? '-' : null
       const split = f.exons && ((seg.rel1 - seg.rel0) / span) * TAU * mid >= EXON_MIN_PX
@@ -279,7 +289,7 @@ function drawAnnotation(parent, band, genome, theme) {
           }
         }
       } else d = arcPath(seg.rel0, seg.rel1, span, inner, outer, strand)
-      el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6 }, parent)
+      el('path', { d, fill: track.color, ...(track.motif ? {} : { stroke: theme.bg, 'stroke-width': 0.6 }) }, parent)
       band.hits.push({ feature: f, rel0: seg.rel0, rel1: seg.rel1, inner, outer })
 
       const fontSize = Math.min(11, (outer - inner) * 0.8)

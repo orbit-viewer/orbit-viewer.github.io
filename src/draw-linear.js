@@ -204,8 +204,9 @@ function drawLinearAnnotation(parent, band, genome, theme, x0, w) {
     const bottom = top + laneH - 2 * pad
     for (const seg of visibleSegments(f, length, vs, span)) {
       const strand = f.strand === '+' && !seg.clippedEnd ? '+' : f.strand === '-' && !seg.clippedStart ? '-' : null
-      const xa = xOf(seg.rel0, span, x0, w)
-      const xb = xOf(seg.rel1, span, x0, w)
+      let xa = xOf(seg.rel0, span, x0, w)
+      let xb = xOf(seg.rel1, span, x0, w)
+      if (track.motif && xb - xa < 2) { const c = (xa + xb) / 2; xa = c - 1; xb = c + 1 } // keep a few-bp hit visible
       const split = f.exons && xb - xa >= EXON_MIN_PX
       let d = ''
       if (split) {

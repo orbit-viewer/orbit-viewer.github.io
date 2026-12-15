@@ -4,6 +4,7 @@
 
 ### Fixed
 - Pinch to zoom in iOS Safari.
+- Motif hits stay visible on large genomes (minimum drawn width in circular and linear view).
 
 ### Added
 - Phone layout: full-width plot, track panel behind a **Tracks** button, a compact toolbar, track names above the tracks, and pinch to zoom.
