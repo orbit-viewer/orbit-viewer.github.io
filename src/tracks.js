@@ -2,7 +2,8 @@ import { visibleSegments } from './render.js'
 
 let nextId = 1
 
-export const PALETTE = ['#1f77b4', '#d62728', '#2ca02c', '#ff7f0e', '#9467bd', '#17becf', '#8c564b', '#e377c2']
+// The first two colours are the default plus (red) and minus (blue) strand colours, as in run-on sequencing papers.
+export const PALETTE = ['#d62728', '#1f77b4', '#2ca02c', '#ff7f0e', '#9467bd', '#17becf', '#8c564b', '#e377c2']
 
 export function createSignalTrack({
   name,

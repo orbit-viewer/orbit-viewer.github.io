@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- Default strand colours: plus strand red, minus strand blue (as in run-on sequencing papers). Saved sessions keep their own colours.
+
 ### Fixed
 - Pinch to zoom in iOS Safari.
 - Motif hits stay visible on large genomes (minimum drawn width in circular and linear view).
