@@ -84,7 +84,29 @@ export function createAnnotationTrack({ name, features, color = '#888888' }) {
     visible: true,
     order: 0,
     weight: 0.6,
+    // Each way of drawing keeps its own slider values, so switching back restores them.
+    markSize: 0.6, // top marks
+    markIntensity: 0.6, // lines: colour strength
+    width: 2, // motif hits on their own track: narrowest drawn width, px
+    markWidth: 1.2, // motif hits as lines: narrowest drawn width, px
+    over: null, // id of the signal track these features are drawn on; null = own track
+    marks: 'top', // when drawn on a signal track: 'top' | 'lines'
   }
+}
+
+// The thickness slider of an annotation drawn on a signal track: top marks grow with it, lines get
+// more saturated. 1x size and the base opacities at the default weight (0.6), full range 0.3..4.
+export function markStyle(weight = 0.6) {
+  const opacity = (base, max) => (weight < 0.6 ? (base * weight) / 0.6 : base + ((max - base) * (weight - 0.6)) / 3.4)
+  return { scale: weight / 0.6, thin: opacity(0.55, 1), wide: opacity(0.18, 0.6) }
+}
+
+// Annotation tracks drawn on a visible signal track, apart from the tracks that get their own
+// band. If the signal track is hidden or removed, the annotation is back on its own track.
+export function splitMarks(visible) {
+  const signals = new Set(visible.filter((t) => t.type === 'signal').map((t) => t.id))
+  const isMark = (t) => t.type === 'annotation' && signals.has(t.over)
+  return { own: visible.filter((t) => !isMark(t)), marks: visible.filter(isMark) }
 }
 
 export function addTrack(trackList, track) {

@@ -1,7 +1,7 @@
 // src/draw-linear.js — linear (straight) SVG scene from already-fetched data.
 // Same inputs and hit-test shape as drawScene: bands carry top/bottom (y) instead of radii.
 import { el, text, textScale, onColor, EXON_MIN_PX, haloLabel, fmtVal, prepareSignalBands, resolveScale, Y_HEADROOM } from './draw.js'
-import { ringOwners } from './tracks.js'
+import { ringOwners, splitMarks, markStyle } from './tracks.js'
 import { rulerTicks, niceStep, visibleSegments } from './render.js'
 import { BASE_VAR } from './signal.js'
 import { xOf, computeLinearBands, signalPathLinear, zeroLineY, featurePath, wrapName } from './linear.js'
@@ -91,11 +91,14 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
   }
 
   // Bands.
-  const owners = ringOwners(tracks)
+  const { own, marks } = splitMarks(tracks)
+  const owners = ringOwners(own)
+  const membersOf = (t) => (t.type === 'signal' && t.group ? tracks.filter((m) => m.type === 'signal' && m.group === t.group) : [t])
+  const marksOn = (t) => marks.filter((a) => membersOf(t).some((m) => m.id === a.over))
   // Full track names in the gutter, wrapped; a band is never shorter than its label.
   // Overlaid samples get a colour key: a swatch on the first line of each name (exported with the figure).
   const labelLines = (t) => {
-    const members = t.type === 'signal' && t.group ? tracks.filter((m) => m.type === 'signal' && m.group === t.group) : [t]
+    const members = [...membersOf(t), ...marksOn(t)]
     const keyed = members.length > 1
     return members.flatMap((m) => wrapName(m.name, Math.floor((narrow ? (w - 80) / 6.5 : keyed ? 18 : 20) / textScale))
       .map((name, i) => ({ name, keyed, colors: keyed && i === 0 ? (m.strand === 'paired' ? [m.color, m.colorMinus] : [m.color]) : [] })))
@@ -146,11 +149,9 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
     const { track, top, bottom } = band
     const bandG = el('g', {}, g)
     el('rect', { x: x0, y: top, width: w, height: bottom - top, fill: theme.grid }, bandG)
-    if (bars) {
-      for (const t of rulerTicks(length, vs, span)) {
-        const x = xOf(t.rel, span, x0, w)
-        if (x >= x0 - 0.5 && x <= x0 + w + 0.5) el('line', { x1: x, y1: top, x2: x, y2: bottom, stroke: theme.muted, 'stroke-opacity': t.major ? 0.45 : 0.2, 'stroke-width': t.major ? 1.2 : 0.8 }, bandG)
-      }
+    for (const t of rulerTicks(length, vs, span)) {
+      const x = xOf(t.rel, span, x0, w)
+      if (x >= x0 - 0.5 && x <= x0 + w + 0.5) el('line', { x1: x, y1: top, x2: x, y2: bottom, stroke: theme.muted, 'stroke-opacity': t.major ? 0.45 : 0.2, 'stroke-width': t.major ? 1.2 : 0.8 }, bandG)
     }
     let rangeLine = null
     if (track.type === 'annotation') {
@@ -158,12 +159,17 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
     } else if (band.rawScale) {
       const scale = resolveScale(band, ys, sharedMax, bandMax)
       band.scale = scale
+      const over = marksOn(track)
+      for (const a of over) if (a.marks === 'lines') drawMarks(bandG, a, band, genome, x0, w, 0, theme)
       if (scale.lo < 0) el('line', { x1: x0, y1: zeroLineY(band, scale), x2: x0 + w, y2: zeroLineY(band, scale), stroke: theme.muted, 'stroke-width': 0.5, 'stroke-dasharray': '2 2' }, bandG)
       const multi = band.members.length > 1
       for (const [bins, color] of band.layers) {
         if (bars) el('path', { d: signalPathLinear(bins, band, vs, span, scale, x0, w), fill: color, 'fill-opacity': multi ? 0.55 : 1 }, bandG) // 1 pt bars; overlaid samples stay see-through
         else el('path', { d: signalPathLinear(bins, band, vs, span, scale, x0, w), fill: color, 'fill-opacity': multi ? 0.5 : 0.75, stroke: color, 'stroke-width': 0.5, 'stroke-linejoin': 'round' }, bandG)
       }
+      let offset = 1
+      for (const a of over) if (a.marks !== 'lines') offset += drawMarks(bandG, a, band, genome, x0, w, offset, theme) + 1
+      for (const a of over) if (a.marks === 'lines' && !a.motif) offset += drawLineNames(bandG, a, band, genome, theme, x0, w, offset)
       rangeLine = `${fmtVal(scale.lo)}…${fmtVal(scale.hi)}`
       const paired = band.members.find((m) => m.track.strand === 'paired')
       if (paired) {
@@ -199,6 +205,58 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
   return scene
 }
 
+// Features of an annotation track drawn on a signal band: full-height lines, or marks in a row
+// along the top (a triangle for a short feature such as a motif hit, a bar for a wide one).
+// A feature's name, centred at y, if it fits within the feature.
+function markName(parent, f, seg, span, theme, x0, w, y, band) {
+  const xa = xOf(seg.rel0, span, x0, w)
+  const xb = xOf(seg.rel1, span, x0, w)
+  if (f.name.length * 10 * textScale * 0.58 + 6 > xb - xa || y + 6 * textScale > band.bottom) return
+  text(parent, f.name, (xa + xb) / 2, y, { 'font-size': 10, ...haloLabel(theme), 'text-anchor': 'middle', 'dominant-baseline': 'central', 'data-mark-name': '' })
+}
+
+// Names for features drawn as lines, one row per lane. Drawn after the signal, so they stay readable.
+function drawLineNames(parent, track, band, genome, theme, x0, w, offset) {
+  const { start: vs, span } = genome.view
+  const rowH = 12 * textScale
+  for (const f of track.features) {
+    for (const seg of visibleSegments(f, genome.length, vs, span)) markName(parent, f, seg, span, theme, x0, w, band.top + offset + ((f.lane ?? 0) + 0.5) * rowH, band)
+  }
+  return (track.laneCount || 1) * rowH
+}
+
+// Returns the height it used, so the next track's marks go below it. Top marks of named
+// features (not motif hits) get a row per lane, with the name under the bar.
+function drawMarks(parent, track, band, genome, x0, w, offset, theme) {
+  const { start: vs, span } = genome.view
+  const lines = track.marks === 'lines'
+  const style = markStyle(lines ? track.markIntensity : track.markSize)
+  const lineW = track.motif ? track.markWidth ?? 1.2 : 1.2
+  const y = band.top + offset
+  const h = Math.min(6 * style.scale, band.bottom - band.top)
+  const half = 3.5 * Math.sqrt(style.scale)
+  const named = !lines && !track.motif
+  const rowH = (h * 2) / 3 + 12 * textScale
+  let thin = ''
+  let wide = ''
+  for (const f of track.features) {
+    for (const seg of visibleSegments(f, genome.length, vs, span)) {
+      const xa = xOf(seg.rel0, span, x0, w)
+      const xb = xOf(seg.rel1, span, x0, w)
+      const c = (xa + xb) / 2
+      const fy = named ? y + (f.lane ?? 0) * rowH : y
+      if (!lines && fy + h > band.bottom) continue
+      if (xb - xa >= (lines ? Math.max(6, lineW) : 6)) wide += lines ? `M${xa},${band.top}H${xb}V${band.bottom}H${xa}Z` : `M${xa},${fy}H${xb}V${fy + (h * 2) / 3}H${xa}Z`
+      else thin += lines ? `M${c - lineW / 2},${band.top}h${lineW}V${band.bottom}h${-lineW}Z` : `M${c - half},${fy}h${2 * half}L${c},${fy + h}Z`
+      if (named) markName(parent, f, seg, span, theme, x0, w, fy + (h * 2) / 3 + 6 * textScale, band)
+    }
+  }
+  const attrs = { fill: track.color, 'data-marks': track.marks }
+  if (thin) el('path', { d: thin, ...attrs, 'fill-opacity': lines ? style.thin : 1 }, parent)
+  if (wide) el('path', { d: wide, ...attrs, 'fill-opacity': lines ? style.wide : 1 }, parent)
+  return named ? (track.laneCount || 1) * rowH : h
+}
+
 function drawLinearAnnotation(parent, band, genome, theme, x0, w) {
   const { track } = band
   const { length, view } = genome
@@ -215,7 +273,7 @@ function drawLinearAnnotation(parent, band, genome, theme, x0, w) {
       const strand = f.strand === '+' && !seg.clippedEnd ? '+' : f.strand === '-' && !seg.clippedStart ? '-' : null
       let xa = xOf(seg.rel0, span, x0, w)
       let xb = xOf(seg.rel1, span, x0, w)
-      if (track.motif && xb - xa < 2) { const c = (xa + xb) / 2; xa = c - 1; xb = c + 1 } // keep a few-bp hit visible
+      if (track.motif && xb - xa < (track.width ?? 2)) { const c = (xa + xb) / 2; const half = (track.width ?? 2) / 2; xa = c - half; xb = c + half } // keep a few-bp hit visible
       const split = f.exons && xb - xa >= EXON_MIN_PX
       let d = ''
       if (split) {

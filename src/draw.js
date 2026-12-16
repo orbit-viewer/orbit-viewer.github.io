@@ -15,7 +15,7 @@ import {
   relAngle,
   polar,
 } from './render.js'
-import { ringOwners } from './tracks.js'
+import { ringOwners, splitMarks, markStyle } from './tracks.js'
 import { wrapName } from './linear.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -160,7 +160,8 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
   if (!full) text(g, `${Math.round(span).toLocaleString('en-US')} bp window`, 0, 24, { 'font-size': 10, fill: theme.muted, 'text-anchor': 'middle' })
   text(g, '↻ bp increases clockwise', 0, full ? 24 : 38, { 'font-size': 9, fill: theme.muted, 'text-anchor': 'middle' })
 
-  const owners = ringOwners(tracks)
+  const { own, marks } = splitMarks(tracks)
+  const owners = ringOwners(own)
   const rings = !ringLane ? owners : owners.map((t) => (t.type === 'annotation'
     ? { ...t, maxHeight: ringLane * (t.laneCount || 1) * (t.weight || 1) + 4 } : t))
   scene.bands = computeTrackBands(rings, { minRadius: minRadius + 34, maxRadius, bandGap: 4 })
@@ -168,7 +169,8 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
 
   const { bandMax, sharedMax } = prepareSignalBands(scene.bands, tracks, data)
   scene.bandMax = bandMax
-  drawLegend(root, scene.bands, width - legendW, theme)
+  const marksOn = (band) => marks.filter((a) => band.members?.some((m) => m.track.id === a.over))
+  drawLegend(root, scene.bands, width - legendW, theme, marksOn)
 
   for (const band of scene.bands) {
     const { track, innerRadius, outerRadius } = band
@@ -180,6 +182,8 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
     } else if (band.rawScale) {
       const scale = resolveScale(band, ys, sharedMax, bandMax)
       band.scale = scale
+      const over = marksOn(band)
+      for (const a of over) if (a.marks === 'lines') drawMarks(bandG, a, band, genome, 0, theme)
       const zero = zeroLineRadius(band, scale)
       if (scale.lo < 0) el('circle', { r: zero, fill: 'none', stroke: theme.muted, 'stroke-width': 0.5, 'stroke-dasharray': '2 2' }, bandG)
       const multi = band.members.length > 1
@@ -187,13 +191,16 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
         if (ys.bars) el('path', { d: signalPath(bins, band, vs, span, scale), fill: color, 'fill-opacity': multi ? 0.55 : 1 }, bandG) // overlaid samples stay see-through
         else el('path', { d: signalPath(bins, band, vs, span, scale), fill: color, 'fill-opacity': multi ? 0.5 : 0.75, stroke: color, 'stroke-width': 0.5, 'stroke-linejoin': 'round' }, bandG)
       }
+      let offset = 0
+      for (const a of over) if (a.marks !== 'lines') offset += drawMarks(bandG, a, band, genome, offset, theme) + 1
+      for (const a of over) if (a.marks === 'lines' && !a.motif) offset += drawLineNames(bandG, a, band, genome, theme, offset)
     }
   }
   return scene
 }
 
 // Which ring is which: colour swatches and full names, in track order (innermost first).
-function drawLegend(root, bands, x, theme) {
+function drawLegend(root, bands, x, theme, marksOn) {
   if (!bands.length) return
   const g = el('g', { 'data-legend': '' }, root)
   const line = 14 * textScale
@@ -201,7 +208,7 @@ function drawLegend(root, bands, x, theme) {
   text(g, 'Rings, inner to outer', x, y, { 'font-size': 10, fill: theme.muted })
   y += line + 2
   for (const band of bands) {
-    const members = band.track.type === 'signal' ? band.members.map((m) => m.track) : [band.track]
+    const members = band.track.type === 'signal' ? [...band.members.map((m) => m.track), ...marksOn(band)] : [band.track]
     for (const t of members) {
       const colors = t.strand === 'paired' ? [t.color, t.colorMinus] : [t.color]
       colors.forEach((fill, i) => el('rect', { x: x + (i * 10) / colors.length, y: y - 9, width: 10 / colors.length, height: 10, fill }, g))
@@ -254,6 +261,54 @@ export function resolveScale(band, ys, sharedMax, bandMax) {
   return { lo, hi }
 }
 
+// Features of an annotation track drawn on a signal ring: radial lines, or marks along the outer edge.
+// A feature's name along the ring at radius r, if it fits within the feature.
+function markName(parent, f, seg, span, theme, r, band) {
+  if (f.name.length * 10 * textScale * 0.58 + 6 > ((seg.rel1 - seg.rel0) / span) * TAU * r || r - 6 * textScale < band.innerRadius) return
+  const a = relAngle((seg.rel0 + seg.rel1) / 2, span)
+  const [x, y] = polar(r, a)
+  text(parent, f.name, x, y, { 'font-size': 10, ...haloLabel(theme), 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: `rotate(${uprightRotation(a)} ${x} ${y})`, 'data-mark-name': '', 'pointer-events': 'none' })
+}
+
+function drawLineNames(parent, track, band, genome, theme, offset) {
+  const { start: vs, span } = genome.view
+  const rowH = 12 * textScale
+  for (const f of track.features) {
+    for (const seg of visibleSegments(f, genome.length, vs, span)) markName(parent, f, seg, span, theme, band.outerRadius - offset - ((f.lane ?? 0) + 0.5) * rowH, band)
+  }
+  return (track.laneCount || 1) * rowH
+}
+
+function drawMarks(parent, track, band, genome, offset, theme) {
+  const { start: vs, span } = genome.view
+  const lines = track.marks === 'lines'
+  const style = markStyle(lines ? track.markIntensity : track.markSize)
+  const lineW = track.motif ? track.markWidth ?? 1.2 : 1.2
+  const h = Math.min(5 * style.scale, band.outerRadius - band.innerRadius)
+  const named = !lines && !track.motif
+  const rowH = h + 12 * textScale
+  let thin = ''
+  let wide = ''
+  for (const f of track.features) {
+    const outer = lines ? band.outerRadius : band.outerRadius - offset - (named ? (f.lane ?? 0) * rowH : 0)
+    const inner = lines ? band.innerRadius : outer - h
+    if (inner < band.innerRadius) continue
+    for (const seg of visibleSegments(f, genome.length, vs, span)) {
+      if (named) markName(parent, f, seg, span, theme, inner - 6 * textScale, band)
+      const min = ((lines ? lineW : 3) / (TAU * outer)) * span
+      if (seg.rel1 - seg.rel0 >= min) wide += arcPath(seg.rel0, seg.rel1, span, inner, outer)
+      else {
+        const mid = (seg.rel0 + seg.rel1) / 2
+        thin += arcPath(Math.max(0, mid - min / 2), Math.min(span, mid + min / 2), span, inner, outer)
+      }
+    }
+  }
+  const attrs = { fill: track.color, 'data-marks': track.marks }
+  if (thin) el('path', { d: thin, ...attrs, 'fill-opacity': lines ? style.thin : 1 }, parent)
+  if (wide) el('path', { d: wide, ...attrs, 'fill-opacity': lines ? style.wide : 1 }, parent)
+  return named ? (track.laneCount || 1) * rowH : h
+}
+
 function drawAnnotation(parent, band, genome, theme) {
   const { track, innerRadius, outerRadius } = band
   const { length, view } = genome
@@ -269,7 +324,7 @@ function drawAnnotation(parent, band, genome, theme) {
     for (const seg of visibleSegments(f, length, vs, span)) {
       // A motif hit is a few bp, far less than a pixel on a whole genome: keep it visible at a minimum arc width.
       if (track.motif) {
-        const minRel = (MOTIF_MIN_PX / (TAU * mid)) * span
+        const minRel = ((track.width ?? MOTIF_MIN_PX) / (TAU * mid)) * span
         if (seg.rel1 - seg.rel0 < minRel) {
           const c = (seg.rel0 + seg.rel1) / 2
           seg.rel0 = Math.max(0, c - minRel / 2)

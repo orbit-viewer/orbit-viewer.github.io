@@ -34,3 +34,16 @@ test('unmatched tracks keep their settings and sort last; other genomes keep the
 test('parseSession rejects other JSON', () => {
   assert.throws(() => parseSession('{"a":1}'), /not an OrbiT session/)
 })
+
+test('an annotation overlaid on a signal track is restored onto the reloaded track', () => {
+  const tracks = build()
+  const sig = tracks.find((t) => t.name === 'sig')
+  const saved = tracks.map((t) => (t.name === 'genes' ? { ...t, over: sig.id, marks: 'lines' } : t))
+  const session = parseSession(JSON.stringify(captureSession(null, saved)))
+  const fresh = build() // new ids
+  const out = applySessionTracks(session, fresh)
+  const genes = out.find((t) => t.name === 'genes')
+  assert.equal(genes.over, out.find((t) => t.name === 'sig').id)
+  assert.notEqual(genes.over, sig.id)
+  assert.equal(genes.marks, 'lines')
+})

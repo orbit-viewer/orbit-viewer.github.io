@@ -3,7 +3,7 @@
 // what to fetch again (annotation assembly or accession, motifs) and which files to ask for.
 import { setView } from './genome.js'
 
-const KEYS = ['color', 'colorMinus', 'visible', 'weight', 'yScale', 'binCount', 'order', 'smooth', 'sharpen', 'group', 'exons']
+const KEYS = ['color', 'colorMinus', 'visible', 'weight', 'yScale', 'binCount', 'order', 'smooth', 'sharpen', 'group', 'exons', 'marks', 'markSize', 'markIntensity', 'width', 'markWidth']
 // What identifies a track: how it was made. `files`: signal; `file` / `source`: annotation; `motif`.
 const ORIGIN = ['files', 'file', 'source', 'motif']
 
@@ -19,6 +19,8 @@ export function captureSession(genome, trackList, mode, uniform, sequence) {
       type: t.type,
       strand: t.strand,
       ...Object.fromEntries([...ORIGIN, ...KEYS].filter((k) => k in t).map((k) => [k, t[k]])),
+      // Ids change on reload, so an overlay is saved as the position of its signal track.
+      ...(trackList.some((o) => o.id === t.over) ? { overTrack: trackList.findIndex((o) => o.id === t.over) } : {}),
     })),
   }
 }
@@ -49,7 +51,9 @@ export function applySessionTracks(session, trackList) {
     const s = session.tracks.find((saved) => sameTrack(saved, t))
     if (!s) return { ...t, order: 1e6 + t.order }
     const patch = Object.fromEntries(['name', ...KEYS].filter((k) => k in s && k in t).map((k) => [k, s[k]]))
-    return { ...t, ...patch }
+    const host = session.tracks[s.overTrack]
+    const over = host && trackList.find((o) => sameTrack(host, o))
+    return { ...t, ...patch, ...(over ? { over: over.id } : {}) }
   })
   return merged.sort((a, b) => a.order - b.order).map((t, i) => ({ ...t, order: i }))
 }

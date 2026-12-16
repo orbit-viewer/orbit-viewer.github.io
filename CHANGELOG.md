@@ -8,6 +8,9 @@
 - Smoothing can be typed as a number.
 - `z` and `x` zoom in and out.
 - The "bar plot" checkbox is now a `Bars | Curve` style switch.
+- Background grid lines are drawn in the curve style too.
+- Motif and other annotation tracks can be drawn on a signal track, as marks along the top or as lines.
+- Motif tracks have a width slider, so short hits can be drawn wider.
 
 ## Unreleased
 

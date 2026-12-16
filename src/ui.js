@@ -72,9 +72,22 @@ export function renderTrackPanel(panelEl, trackList, cb) {
     head.append(up, down, del)
     card.append(head)
 
-    const height = h('input', { type: 'range', min: 0.3, max: 4, step: 0.1, value: track.weight, title: 'Track thickness' })
-    height.addEventListener('input', () => cb.onWeight(track.id, Number(height.value)))
-    const opts = h('div', { className: 'row small' }, 'thickness', height)
+    // An annotation's sliders depend on how it is drawn: own track, top marks or lines.
+    const drawn = track.type !== 'annotation' ? null : sorted.some((o) => o.type === 'signal' && o.id === track.over) ? track.marks : 'own'
+    const [sizeKey, sizeLabel, sizeTitle] = {
+      top: ['markSize', 'size', 'Size of the marks'],
+      lines: ['markIntensity', 'intensity', 'Line colour strength'],
+      own: ['weight', 'height', 'Track height'],
+    }[drawn] ?? ['weight', 'thickness', 'Track thickness']
+    const height = h('input', { type: 'range', min: 0.3, max: 4, step: 0.1, value: track[sizeKey], title: sizeTitle })
+    height.addEventListener('input', () => cb.onSlider(track.id, { [sizeKey]: Number(height.value) }))
+    const opts = [h('div', { className: 'row small' }, sizeLabel, height)]
+    if (track.motif && drawn !== 'top') {
+      const key = drawn === 'lines' ? 'markWidth' : 'width'
+      const width = h('input', { type: 'range', min: 1, max: 12, step: 0.2, value: track[key], title: 'Narrowest a hit is drawn, in pixels' })
+      width.addEventListener('input', () => cb.onSlider(track.id, { [key]: Number(width.value) }))
+      opts.push(h('div', { className: 'row small' }, 'width', width))
+    }
 
     // Per-track tuning is folded away; the global bar above covers the common case.
     const adv = h('details', { open: openAdvanced.has(track.id) }, h('summary', { textContent: 'Advanced' }))
@@ -135,6 +148,28 @@ export function renderTrackPanel(panelEl, trackList, cb) {
         ...(cb.bars() ? [] : [h('div', { className: 'row small' }, 'sharpen', sharpen, sharpenVal)])
       )
     }
+    if (track.type === 'annotation') {
+      const signals = sorted.filter((o) => o.type === 'signal')
+      if (signals.length) {
+        const over = h('select', { title: 'Draw these features on top of a signal track' }, h('option', { value: '', textContent: 'own track' }))
+        for (const o of signals) over.append(h('option', { value: o.id, textContent: `overlay on ${o.name}` }))
+        const host = signals.find((o) => o.id === track.over)
+        over.value = host ? String(host.id) : ''
+        over.addEventListener('change', () => cb.onOver(track.id, over.value ? Number(over.value) : null))
+        card.append(h('div', { className: 'row small' }, over))
+        if (host) {
+          const option = (value, label, title) => {
+            const b = h('button', { type: 'button', textContent: label, title, ariaPressed: String(track.marks === value) })
+            b.addEventListener('click', () => cb.onMarks(track.id, value))
+            return b
+          }
+          const seg = h('span', { className: 'seg', role: 'group', ariaLabel: 'Mark style' },
+            option('top', 'Top', 'Marks along the top of the signal track'),
+            option('lines', 'Lines', 'Full-height lines behind the signal'))
+          card.append(h('div', { className: 'row small' }, 'marks', seg))
+        }
+      }
+    }
     if (track.exons) {
       const exons = h('select', { title: 'How genes with several transcripts are drawn' },
         h('option', { value: 'merged', textContent: 'exons: all merged' }),
@@ -145,7 +180,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
       exons.addEventListener('change', () => cb.onExons(track.id, exons.value))
       card.append(h('div', { className: 'row small' }, exons))
     }
-    adv.append(opts)
+    adv.append(...opts)
     card.append(adv)
     panelEl.append(card)
   }

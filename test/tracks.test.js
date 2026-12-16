@@ -102,3 +102,11 @@ test('packLanes puts overlapping features in separate lanes', () => {
   assert.equal(laneCount, 2)
   assert.deepEqual(lanes, [0, 1, 0])
 })
+
+test('splitMarks: an overlay follows its signal track and falls back when that is not visible', async () => {
+  const { splitMarks } = await import('../src/tracks.js')
+  const sig = { id: 1, type: 'signal' }
+  const hse = { id: 2, type: 'annotation', over: 1 }
+  assert.deepEqual(splitMarks([sig, hse]), { own: [sig], marks: [hse] })
+  assert.deepEqual(splitMarks([hse]), { own: [hse], marks: [] })
+})
