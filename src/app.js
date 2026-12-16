@@ -16,6 +16,7 @@ import {
   setOverlay,
   visibleTracksInOrder,
   checkGenomeLengthMismatch,
+  fileChrom,
   pairBigWigFiles,
   strandInfo,
   SIGNAL_EXT,
@@ -338,8 +339,11 @@ async function openEntry(entry) {
     for (const o of Object.values(opened)) if (o.approxSizes) for (const c of Object.keys(o.chromSizes)) if (normChrom(c) === normChrom(genome.name)) o.chromSizes[c] = Math.max(o.chromSizes[c], genome.length)
   }
   const first = Object.values(opened)[0]
-  const chromName = Object.keys(first.chromSizes)[0]
+  // Stay on the chromosome on screen if the file has it, and compare lengths on that one.
+  const match = fileChrom(first.chromSizes, genome?.name ?? null)
+  const chromName = match ?? Object.keys(first.chromSizes)[0]
   const length = first.chromSizes[chromName]
+  const absent = match === null && genome && !genomeDerived
 
   if (!genome || genomeDerived) {
     genome = resetView(createGenome(length, chromName))
@@ -353,9 +357,10 @@ async function openEntry(entry) {
     strand: paired ? 'paired' : 'unstranded',
     color: PALETTE[count % PALETTE.length],
     colorMinus: PALETTE[(count + 1) % PALETTE.length],
-    genomeLength: first.approxSizes ? null : length,
+    genomeLength: first.approxSizes || absent ? null : length,
   })
-  if (checkGenomeLengthMismatch(track, genome.length)) {
+  if (absent) showError(`"${entry.name}" has no data for ${genome.name}; pick another chromosome to see it.`)
+  else if (checkGenomeLengthMismatch(track, genome.length)) {
     showError(`"${entry.name}" chromosome length (${length.toLocaleString('en-US')}) differs from the loaded genome (${genome.length.toLocaleString('en-US')}); the tail is clipped or empty.`)
   }
   setHandle(track.id, makeHandle(opened))

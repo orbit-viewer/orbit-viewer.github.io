@@ -10,6 +10,7 @@ import {
   setColor,
   visibleTracksInOrder,
   checkGenomeLengthMismatch,
+  fileChrom,
 } from '../src/tracks.js'
 
 test('createSignalTrack requires files.single for unstranded', () => {
@@ -109,4 +110,14 @@ test('splitMarks: an overlay follows its signal track and falls back when that i
   const hse = { id: 2, type: 'annotation', over: 1 }
   assert.deepEqual(splitMarks([sig, hse]), { own: [sig], marks: [hse] })
   assert.deepEqual(splitMarks([hse]), { own: [hse], marks: [] })
+})
+
+test('a new file is compared on the chromosome on screen, not its first one', () => {
+  const sizes = { chr1: 300000, chr7: 120000, chrM: 16569 }
+  assert.equal(fileChrom(sizes, 'chr7'), 'chr7')
+  assert.equal(fileChrom(sizes, '7'), 'chr7')
+  assert.equal(fileChrom(sizes, 'MT'), 'chrM')
+  assert.equal(fileChrom(sizes, null), 'chr1') // nothing loaded yet
+  assert.equal(fileChrom(sizes, 'chrX'), null) // the file does not have it
+  assert.equal(fileChrom({ NC_012920: 16569 }, 'chrM'), 'NC_012920') // one record under another name
 })

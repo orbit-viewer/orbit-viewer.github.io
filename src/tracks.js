@@ -1,4 +1,5 @@
 import { visibleSegments } from './render.js'
+import { normChrom } from './parse-annotation.js'
 
 let nextId = 1
 
@@ -230,6 +231,15 @@ export function visibleTracksInOrder(trackList) {
 
 export function checkGenomeLengthMismatch(track, genomeLength) {
   return track.genomeLength != null && track.genomeLength !== genomeLength
+}
+
+// The chromosome of a newly opened signal file that stands for the one on screen (null name:
+// nothing on screen yet). A single record under another name still counts; null = not in the file.
+export function fileChrom(chromSizes, name) {
+  const all = Object.keys(chromSizes)
+  if (name == null) return all[0]
+  if (name in chromSizes) return name
+  return all.find((c) => normChrom(c) === normChrom(name)) ?? (all.length === 1 ? all[0] : null)
 }
 
 export const SIGNAL_EXT = /\.(bw|bigwig|bedgraph|bdg|bg)(\.gz)?$/i
