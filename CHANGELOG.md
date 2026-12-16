@@ -7,6 +7,7 @@
 - Select several signal tracks to smooth, sharpen or re-bin them together.
 - Smoothing can be typed as a number.
 - `z` and `x` zoom in and out.
+- The "bar plot" checkbox is now a `Bars | Curve` style switch.
 
 ## Unreleased
 

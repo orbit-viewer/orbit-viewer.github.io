@@ -254,7 +254,8 @@ function syncGlobals() {
   if (document.activeElement !== num) num.value = mixed ? '' : smoothToNum(targets[0].smooth)
   num.placeholder = mixed ? 'mixed' : ''
   $('g-smooth-u').textContent = smoothUnit()
-  $('g-bars').checked = ySettings.bars
+  $('g-bars').setAttribute('aria-pressed', String(ySettings.bars))
+  $('g-curve').setAttribute('aria-pressed', String(!ySettings.bars))
   $('g-sharpen').parentElement.hidden = ySettings.bars // sharpen only applies to the area style
   $('g-sharpen').value = targets[0].sharpen
   $('g-sharpen-v').textContent = targets[0].sharpen ? `${targets[0].sharpen}%` : 'off'
@@ -1018,7 +1019,8 @@ for (const side of ['plus', 'minus']) {
   })
 }
 $('g-shared').addEventListener('change', (e) => setShared(e.target.checked))
-$('g-bars').addEventListener('change', toggleStyle)
+$('g-bars').addEventListener('click', () => { if (!ySettings.bars) toggleStyle() })
+$('g-curve').addEventListener('click', () => { if (ySettings.bars) toggleStyle() })
 $('g-lock').addEventListener('change', (e) => (e.target.checked ? KEYS.y() : KEYS.Y()))
 $('g-ydown').addEventListener('click', KEYS['['])
 $('g-yup').addEventListener('click', KEYS[']'])

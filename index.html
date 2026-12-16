@@ -64,6 +64,10 @@
     .row.small input[type=range] { flex: 1; min-width: 0; }
     .row.small input.smooth-n { width: 54px; }
     .smooth-u { min-width: 30px; }
+    .seg { display: flex; }
+    .seg button:first-child { border-radius: 5px 0 0 5px; }
+    .seg button:last-child { border-radius: 0 5px 5px 0; border-left: 0; }
+    .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
     .track-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     /* The name has its own line (colours and buttons wrap below) and shows in full. */
     .track-card > .row:first-child { flex-wrap: wrap; }
@@ -230,10 +234,10 @@
         <kbd>y</kbd> autoscale Y to this view and hold it (press again in a new place to refit) · <kbd>Shift</kbd>+<kbd>y</kbd> let Y follow the view again<br />
         <kbd>s</kbd> <kbd>S</kbd> smooth less / more (selected tracks, or all)<br />
         <kbd>b</kbd> <kbd>B</kbd> fewer / more bins (selected tracks, or all)<br />
-        <kbd>t</kbd> bars (default) / area outline<br />
+        <kbd>t</kbd> style: bars (default) / curve<br />
         <b>Bars only</b>: <kbd>h</kbd> fixed height per read (linear)<br />
         <kbd>p</kbd> same Y axis for all tracks<br />
-        <b>Area only</b>: <kbd>k</kbd> <kbd>K</kbd> sharpen less / more<br />
+        <b>Curve only</b>: <kbd>k</kbd> <kbd>K</kbd> sharpen less / more<br />
         Double-click a sample name in the panel to rename it
         <div class="about">
           <b>About OrbiT</b><br />
@@ -259,9 +263,13 @@
           + <input id="g-plus" type="color" title="Plus-strand colour, all tracks" />
           − <input id="g-minus" type="color" title="Minus-strand colour, all tracks" />
         </div>
+        <div class="row small">style
+          <span class="seg" role="group" aria-label="Signal style">
+            <button id="g-bars" type="button" title="Bars: smoothing follows the screen (t)">Bars</button><button id="g-curve" type="button" title="Curve: smoothing in bp, can sharpen (t)">Curve</button>
+          </span>
+        </div>
         <div class="row small">
           <label title="One Y range for all signal tracks (p)"><input id="g-shared" type="checkbox" /> same Y axis</label>
-          <label title="Draw signal as a bar plot (default); untick for an area outline (t)"><input id="g-bars" type="checkbox" /> bar plot</label>
           <label title="Freeze Y while moving (y / Shift+Y)"><input id="g-lock" type="checkbox" /> lock</label>
           <span class="spacer"></span>
           <button id="g-ydown" title="Y scale down ([)">Y−</button><button id="g-yup" title="Y scale up (])">Y+</button>

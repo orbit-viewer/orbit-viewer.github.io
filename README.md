@@ -88,7 +88,7 @@ The bar at the top of the side panel applies to all signal tracks:
 | smooth | `s` / `S` | bars: Gaussian smoothing level, in screen points so it looks the same at any zoom. Area: window in bp. Off by default. |
 | sharpen | `k` / `K` | area style only: adds fine detail back on top of the smoothing |
 | same Y axis | `p` | one Y range for all signal tracks, in both styles |
-| style | `t` | bars (default) or area outline |
+| style | `t` | bars (default) or curve |
 | lock | `y` / `Y` | freeze Y while you move around |
 | Y− / Y+ | `↓` `↑` or `[` `]` | shrink / grow the Y range |
 | bins | `b` / `B` | fewer / more bins. Default is automatic: one bin per screen point in linear bars, otherwise about one per 2 screen pixels (area style: one per nucleotide at 4 kb or less). |
