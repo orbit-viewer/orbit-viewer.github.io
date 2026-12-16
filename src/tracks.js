@@ -87,11 +87,12 @@ export function createAnnotationTrack({ name, features, color = '#888888' }) {
     weight: 0.6,
     // Each way of drawing keeps its own slider values, so switching back restores them.
     markSize: 0.6, // top marks
+    signalSize: 0.6, // motif hits on the signal
     markIntensity: 0.6, // lines: colour strength
     width: 2, // motif hits on their own track: narrowest drawn width, px
     markWidth: 1.2, // motif hits as lines: narrowest drawn width, px
     over: null, // id of the signal track these features are drawn on; null = own track
-    marks: 'top', // when drawn on a signal track: 'top' | 'lines'
+    marks: 'top', // when drawn on a signal track: 'top' | 'lines' | 'signal' (motifs)
   }
 }
 

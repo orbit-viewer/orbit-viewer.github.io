@@ -9,6 +9,7 @@ import {
   zeroLineRadius,
   arcPath,
   visibleSegments,
+  signalMarkPoints,
   rulerTicks,
   niceStep,
   formatBp,
@@ -192,7 +193,8 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
         else el('path', { d: signalPath(bins, band, vs, span, scale), fill: color, 'fill-opacity': multi ? 0.5 : 0.75, stroke: color, 'stroke-width': 0.5, 'stroke-linejoin': 'round' }, bandG)
       }
       let offset = 0
-      for (const a of over) if (a.marks !== 'lines') offset += drawMarks(bandG, a, band, genome, offset, theme) + 1
+      for (const a of over) if (a.marks === 'top') offset += drawMarks(bandG, a, band, genome, offset, theme) + 1
+      for (const a of over) if (a.marks === 'signal') drawSignalMarks(bandG, a, band, genome, theme)
       for (const a of over) if (a.marks === 'lines' && !a.motif) offset += drawLineNames(bandG, a, band, genome, theme, offset)
     }
   }
@@ -307,6 +309,26 @@ function drawMarks(parent, track, band, genome, offset, theme) {
   if (thin) el('path', { d: thin, ...attrs, 'fill-opacity': lines ? style.thin : 1 }, parent)
   if (wide) el('path', { d: wide, ...attrs, 'fill-opacity': lines ? style.wide : 1 }, parent)
   return named ? (track.laneCount || 1) * rowH : h
+}
+
+// Motif hits as triangles with their tip on the signal; kept inside the ring at the peaks.
+function drawSignalMarks(parent, track, band, genome, theme) {
+  const { innerRadius: inner, outerRadius: outer } = band
+  const { lo, hi } = band.scale
+  const { scale } = markStyle(track.signalSize)
+  const h = Math.min(6 * scale, (outer - inner) / 2)
+  const half = 3.5 * Math.sqrt(scale)
+  const span = genome.view.span
+  let d = ''
+  for (const { rel, value, dir } of signalMarkPoints(track, band, genome)) {
+    let tip = inner + ((Math.min(hi, Math.max(lo, value)) - lo) / (hi - lo)) * (outer - inner)
+    tip = dir > 0 ? Math.min(tip, outer - h) : Math.max(tip, inner + h)
+    const a = relAngle(rel, span)
+    const base = tip + dir * h
+    const da = half / base
+    d += `M${polar(tip, a)}L${polar(base, a - da)}L${polar(base, a + da)}Z`
+  }
+  if (d) el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6, 'stroke-linejoin': 'round', 'data-marks': 'signal' }, parent)
 }
 
 function drawAnnotation(parent, band, genome, theme) {

@@ -43,7 +43,7 @@ export function wrapName(name, max) {
   return lines.filter(Boolean)
 }
 
-const yOf = (band, { lo, hi }, v) => band.bottom - ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * (band.bottom - band.top)
+export const yOf = (band, { lo, hi }, v) => band.bottom - ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * (band.bottom - band.top)
 
 export const zeroLineY = (band, scale) => yOf(band, scale, 0)
 

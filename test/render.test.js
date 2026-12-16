@@ -9,6 +9,7 @@ import {
   niceStep,
   rulerTicks,
   formatBp,
+  signalMarkPoints,
 } from '../src/render.js'
 
 test('computeTrackBands divides the radius range evenly with a gap', () => {
@@ -94,4 +95,22 @@ test('export file name: typed name, fallback when blank, no doubled extension', 
   assert.equal(exportName('   ', 'png', 'chrM_orbit'), 'chrM_orbit')
   assert.equal(exportName('fig 2.SVG', 'svg', 'x'), 'fig 2')
   assert.equal(exportName('a/b:c', 'png', 'x'), 'a_b_c')
+})
+
+test('signalMarkPoints: a hit sits on the signal of its host track, minus hits on the minus strand', () => {
+  const bins = (values) => values.map((value, i) => ({ start: i * 100, end: (i + 1) * 100, value }))
+  const genome = { length: 400, view: { start: 0, span: 400 } }
+  const hit = (start, strand) => ({ start, end: start + 8, strand })
+  const features = [hit(146, '+'), hit(346, '-')]
+  const single = { members: [{ track: { id: 1, strand: 'unstranded' }, data: { bins: bins([1, 5, 2, -3]) } }] }
+  assert.deepEqual(signalMarkPoints({ over: 1, features }, single, genome), [
+    { rel: 150, value: 5, dir: 1 },
+    { rel: 350, value: -3, dir: -1 },
+  ])
+  const paired = { members: [{ track: { id: 1, strand: 'paired' }, data: { plusBins: bins([1, 5, 2, 3]), minusBins: bins([4, 4, 4, 7]) } }] }
+  assert.deepEqual(signalMarkPoints({ over: 1, features }, paired, genome), [
+    { rel: 150, value: 5, dir: 1 },
+    { rel: 350, value: -7, dir: -1 },
+  ])
+  assert.deepEqual(signalMarkPoints({ over: 9, features }, single, genome), [])
 })

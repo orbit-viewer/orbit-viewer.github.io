@@ -2,9 +2,9 @@
 // Same inputs and hit-test shape as drawScene: bands carry top/bottom (y) instead of radii.
 import { el, text, textScale, onColor, EXON_MIN_PX, haloLabel, fmtVal, prepareSignalBands, resolveScale, Y_HEADROOM } from './draw.js'
 import { ringOwners, splitMarks, markStyle } from './tracks.js'
-import { rulerTicks, niceStep, visibleSegments } from './render.js'
+import { rulerTicks, niceStep, visibleSegments, signalMarkPoints } from './render.js'
 import { BASE_VAR } from './signal.js'
-import { xOf, computeLinearBands, signalPathLinear, zeroLineY, featurePath, wrapName } from './linear.js'
+import { xOf, yOf, computeLinearBands, signalPathLinear, zeroLineY, featurePath, wrapName } from './linear.js'
 
 export const LEFT = 150 // gutter for track names
 const RIGHT = 20
@@ -168,7 +168,8 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
         else el('path', { d: signalPathLinear(bins, band, vs, span, scale, x0, w), fill: color, 'fill-opacity': multi ? 0.5 : 0.75, stroke: color, 'stroke-width': 0.5, 'stroke-linejoin': 'round' }, bandG)
       }
       let offset = 1
-      for (const a of over) if (a.marks !== 'lines') offset += drawMarks(bandG, a, band, genome, x0, w, offset, theme) + 1
+      for (const a of over) if (a.marks === 'top') offset += drawMarks(bandG, a, band, genome, x0, w, offset, theme) + 1
+      for (const a of over) if (a.marks === 'signal') drawSignalMarks(bandG, a, band, genome, x0, w, theme)
       for (const a of over) if (a.marks === 'lines' && !a.motif) offset += drawLineNames(bandG, a, band, genome, theme, x0, w, offset)
       rangeLine = `${fmtVal(scale.lo)}…${fmtVal(scale.hi)}`
       const paired = band.members.find((m) => m.track.strand === 'paired')
@@ -255,6 +256,21 @@ function drawMarks(parent, track, band, genome, x0, w, offset, theme) {
   if (thin) el('path', { d: thin, ...attrs, 'fill-opacity': lines ? style.thin : 1 }, parent)
   if (wide) el('path', { d: wide, ...attrs, 'fill-opacity': lines ? style.wide : 1 }, parent)
   return named ? (track.laneCount || 1) * rowH : h
+}
+
+// Motif hits as triangles with their tip on the signal; kept inside the band at the peaks.
+function drawSignalMarks(parent, track, band, genome, x0, w, theme) {
+  const { scale } = markStyle(track.signalSize)
+  const h = Math.min(7 * scale, (band.bottom - band.top) / 2)
+  const half = 4 * Math.sqrt(scale)
+  let d = ''
+  for (const { rel, value, dir } of signalMarkPoints(track, band, genome)) {
+    const x = xOf(rel, genome.view.span, x0, w)
+    let tip = yOf(band, band.scale, value) - dir
+    tip = dir > 0 ? Math.max(tip, band.top + h) : Math.min(tip, band.bottom - h)
+    d += `M${x - half},${tip - dir * h}h${2 * half}L${x},${tip}Z`
+  }
+  if (d) el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6, 'stroke-linejoin': 'round', 'data-marks': 'signal' }, parent)
 }
 
 function drawLinearAnnotation(parent, band, genome, theme, x0, w) {
