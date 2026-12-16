@@ -45,7 +45,7 @@ import { fetchDemoFiles } from './demo.js'
 import { readText } from './read-text.js'
 import { layoutHits, genbankSequence } from './motif.js'
 import { createMotifTools } from './motif-tools.js'
-import { exportSvg, exportPng, exportHtml } from './export.js'
+import { exportSvg, exportPng, exportHtml, exportName } from './export.js'
 import { captureSession, parseSession, applySessionTracks, applySessionView, neededFiles, sameTrack } from './session.js'
 
 const $ = (id) => document.getElementById(id)
@@ -224,19 +224,40 @@ async function render() {
   if (afterRender) { const f = afterRender; afterRender = null; f() }
 }
 
-const smoothLabel = (v) => (!v ? 'off' : ySettings.bars ? `level ${Math.round(v / 10)}` : `${v} bp`)
+// Smoothing as typed: a level in the bar style, bp in the area style. Stored as level x 10 or bp.
+const smoothUnit = () => (ySettings.bars ? 'level' : 'bp')
+const smoothToNum = (v) => (ySettings.bars ? Math.round(v / 10) : v)
+const numToSmooth = (n) => clamp(Math.round(n) * (ySettings.bars ? 10 : 1), 0, 2000)
+
+// Signal tracks ticked in the panel. The global smooth/sharpen controls and the s S k K b B keys
+// change these; with none ticked they change every signal track.
+const selected = new Set()
+function targetSignals() {
+  const sig = trackList.filter((t) => t.type === 'signal')
+  const picked = sig.filter((t) => selected.has(t.id))
+  return picked.length ? picked : sig
+}
 
 // Global bar mirrors the signal tracks (first track's value) and the Y settings.
 function syncGlobals() {
   const sig = trackList.filter((t) => t.type === 'signal')
   $('globals').hidden = !sig.length
   if (!sig.length) return
-  $('g-smooth').value = sig[0].smooth
-  $('g-smooth-v').textContent = smoothLabel(sig[0].smooth)
+  const targets = targetSignals()
+  const picked = sig.filter((t) => selected.has(t.id)).length
+  $('g-target').textContent = picked ? `${picked} selected` : 'All tracks'
+  $('g-select-none').hidden = !picked
+  $('g-select-all').hidden = picked === sig.length
+  $('g-smooth').value = targets[0].smooth
+  const mixed = targets.some((t) => t.smooth !== targets[0].smooth)
+  const num = $('g-smooth-n')
+  if (document.activeElement !== num) num.value = mixed ? '' : smoothToNum(targets[0].smooth)
+  num.placeholder = mixed ? 'mixed' : ''
+  $('g-smooth-u').textContent = smoothUnit()
   $('g-bars').checked = ySettings.bars
   $('g-sharpen').parentElement.hidden = ySettings.bars // sharpen only applies to the area style
-  $('g-sharpen').value = sig[0].sharpen
-  $('g-sharpen-v').textContent = sig[0].sharpen ? `${sig[0].sharpen}%` : 'off'
+  $('g-sharpen').value = targets[0].sharpen
+  $('g-sharpen-v').textContent = targets[0].sharpen ? `${targets[0].sharpen}%` : 'off'
   $('g-shared').checked = ySettings.shared
   $('g-lock').checked = ySettings.shared ? !!ySettings.sharedLock : !!ySettings.locked || ySettings.gain.size > 0
   $('g-uniform').checked = uniform.on
@@ -657,7 +678,11 @@ function rebuildPanel() {
     onSmooth: (id, bp) => update(setTrackProp(trackList, id, { smooth: bp })),
     onExons: (id, v) => update(setTrackProp(trackList, id, { exons: v }), { rebuild: true }),
     onSharpen: (id, v) => update(setTrackProp(trackList, id, { sharpen: v })),
-    smoothLabel,
+    smoothUnit,
+    smoothToNum,
+    numToSmooth,
+    isSelected: (id) => selected.has(id),
+    onSelect: (id, on) => { if (on) selected.add(id); else selected.delete(id); syncGlobals() },
     uniformColors: () => uniform.on,
     bars: () => ySettings.bars,
     onOverlay: (id, otherId) => {
@@ -873,14 +898,26 @@ $('tools-menu').addEventListener('click', (e) => {
 $('export-menu').addEventListener('click', (e) => {
   const kind = e.target.closest('[data-export]')?.dataset.export
   if (!kind || !genome) return
-  const name = `${genome.name}_orbit`
-  if (kind === 'svg') exportSvg(svg, name)
-  else if (kind === 'html') exportHtml(svg, name)
-  else exportPng(svg, name, kind === 'png-hi' ? 6 : 3).catch((err) => showError(err.message))
+  const ext = kind.startsWith('png') ? 'png' : kind
+  const dialog = $('export-dialog')
+  const input = $('export-name')
+  input.value = ''
+  input.placeholder = `${genome.name}_orbit`
+  $('export-ext').textContent = `.${ext}`
+  dialog.returnValue = '' // Escape leaves it empty, which cancels
+  dialog.onclose = () => {
+    if (dialog.returnValue !== 'ok') return
+    const name = exportName(input.value, ext, input.placeholder)
+    if (kind === 'svg') exportSvg(svg, name)
+    else if (kind === 'html') exportHtml(svg, name)
+    else exportPng(svg, name, kind === 'png-hi' ? 6 : 3).catch((err) => showError(err.message))
+  }
+  dialog.showModal()
 })
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 function patchSignals(fn) {
-  update(trackList.map((t) => (t.type === 'signal' ? { ...t, ...fn(t) } : t)), { rebuild: true })
+  const ids = new Set(targetSignals().map((t) => t.id))
+  update(trackList.map((t) => (ids.has(t.id) ? { ...t, ...fn(t) } : t)), { rebuild: true })
 }
 const stepSmooth = (v, up) => ySettings.bars ? clamp(v + (up ? 10 : -10), 0, 2000) : (up ? clamp(v ? Math.round(v * 1.5) : 50, 0, 2000) : v <= 50 ? 0 : Math.round(v / 1.5))
 const helpEl = $('help')
@@ -927,6 +964,8 @@ const KEYS = {
   '+': () => (genome = zoomAt(genome, 0.8, 0.5), requestRender()),
   '=': () => KEYS['+'](),
   '-': () => (genome = zoomAt(genome, 1.25, 0.5), requestRender()),
+  z: () => KEYS['+'](), // left-hand zoom
+  x: () => KEYS['-'](),
   ArrowRight: (e) => (genome = panBy(genome, genome.view.span * (e.shiftKey ? 0.5 : 0.125)), requestRender()),
   ArrowLeft: (e) => (genome = panBy(genome, -genome.view.span * (e.shiftKey ? 0.5 : 0.125)), requestRender()),
   ArrowUp: () => KEYS[']'](),
@@ -950,7 +989,21 @@ document.addEventListener('keydown', (e) => {
   KEYS[key](e)
 })
 // Global bar: sliders apply to every signal track; rebuild the panel only when released.
-const setAllSignals = (patch, rebuild) => update(trackList.map((t) => (t.type === 'signal' ? { ...t, ...patch } : t)), { rebuild })
+const setAllSignals = (patch, rebuild) => {
+  const ids = new Set(targetSignals().map((t) => t.id))
+  update(trackList.map((t) => (ids.has(t.id) ? { ...t, ...patch } : t)), { rebuild })
+}
+$('g-smooth-n').addEventListener('change', (e) => {
+  if (e.target.value !== '') setAllSignals({ smooth: numToSmooth(Number(e.target.value) || 0) }, true)
+})
+const selectSignals = (on) => {
+  selected.clear()
+  if (on) for (const t of trackList) if (t.type === 'signal') selected.add(t.id)
+  rebuildPanel()
+  syncGlobals()
+}
+$('g-select-all').addEventListener('click', () => selectSignals(true))
+$('g-select-none').addEventListener('click', () => selectSignals(false))
 for (const [id, key] of [['g-smooth', 'smooth'], ['g-sharpen', 'sharpen']]) {
   $(id).addEventListener('input', (e) => setAllSignals({ [key]: Number(e.target.value) }, false))
   $(id).addEventListener('change', rebuildPanel)

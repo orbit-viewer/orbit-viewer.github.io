@@ -91,8 +91,14 @@ export function renderTrackPanel(panelEl, trackList, cb) {
       const bins = h('input', { type: 'number', min: 0, step: 50, value: track.binCount, title: '0 = automatic' })
       bins.addEventListener('change', () => cb.onBinCount(track.id, Math.max(0, Math.round(Number(bins.value) || 0))))
       const smooth = h('input', { type: 'range', min: 0, max: 2000, step: 10, value: track.smooth, title: 'Smoothing (0 = off)' })
-      const smoothVal = h('span', { textContent: cb.smoothLabel(track.smooth) })
-      smooth.addEventListener('input', () => { smoothVal.textContent = cb.smoothLabel(Number(smooth.value)); cb.onSmooth(track.id, Number(smooth.value)) })
+      const smoothNum = h('input', { className: 'smooth-n', type: 'number', min: 0, value: cb.smoothToNum(track.smooth), ariaLabel: 'Smoothing value' })
+      smooth.addEventListener('input', () => { smoothNum.value = cb.smoothToNum(Number(smooth.value)); cb.onSmooth(track.id, Number(smooth.value)) })
+      smoothNum.addEventListener('change', () => {
+        const v = cb.numToSmooth(Number(smoothNum.value) || 0)
+        smoothNum.value = cb.smoothToNum(v)
+        smooth.value = v
+        cb.onSmooth(track.id, v)
+      })
       const sharpen = h('input', { type: 'range', min: 0, max: 100, step: 5, value: track.sharpen, title: 'Unsharp-mask sharpening (0 = off)' })
       const sharpenVal = h('span', { textContent: track.sharpen ? `${track.sharpen}%` : 'off' })
       sharpen.addEventListener('input', () => { sharpenVal.textContent = Number(sharpen.value) ? `${sharpen.value}%` : 'off'; cb.onSharpen(track.id, Number(sharpen.value)) })
@@ -103,7 +109,10 @@ export function renderTrackPanel(panelEl, trackList, cb) {
       const mates = sorted.filter((o) => o.id !== track.id && o.type === 'signal' && o.group && o.group === track.group)
       group.value = mates.length ? String(mates[0].id) : ''
       group.addEventListener('change', () => cb.onOverlay(track.id, group.value ? Number(group.value) : null))
-      card.append(h('div', { className: 'row small' }, group))
+      const pick = h('input', { type: 'checkbox', checked: cb.isSelected(track.id) })
+      card.classList.toggle('selected', pick.checked)
+      pick.addEventListener('change', () => { card.classList.toggle('selected', pick.checked); cb.onSelect(track.id, pick.checked) })
+      card.append(h('div', { className: 'row small' }, h('label', { title: 'Change several tracks at once with the controls at the top', style: 'white-space: nowrap' }, pick, ' select'), group))
       if (track.strand === 'paired') {
         const swap = h('button', { textContent: 'Swap +/−', title: 'Exchange which file is the plus strand' })
         swap.addEventListener('click', () => cb.onSwapStrands(track.id))
@@ -122,7 +131,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
       adv.append(
         h('div', { className: 'row small' }, mode, min, max),
         h('div', { className: 'row small' }, 'bins', bins, '(0 = auto)'),
-        h('div', { className: 'row small' }, 'smooth', smooth, smoothVal),
+        h('div', { className: 'row small' }, 'smooth', smooth, smoothNum, h('span', { className: 'smooth-u', textContent: cb.smoothUnit() })),
         ...(cb.bars() ? [] : [h('div', { className: 'row small' }, 'sharpen', sharpen, sharpenVal)])
       )
     }

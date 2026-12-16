@@ -87,3 +87,11 @@ test('niceStep / formatBp / rulerTicks', () => {
   assert.ok(ticks.some((t) => t.major && t.bp === 5000))
   assert.ok(ticks.every((t) => t.rel >= 0 && t.rel <= 16569))
 })
+
+test('export file name: typed name, fallback when blank, no doubled extension', async () => {
+  const { exportName } = await import('../src/export.js')
+  assert.equal(exportName('', 'svg', 'chrM_orbit'), 'chrM_orbit')
+  assert.equal(exportName('   ', 'png', 'chrM_orbit'), 'chrM_orbit')
+  assert.equal(exportName('fig 2.SVG', 'svg', 'x'), 'fig 2')
+  assert.equal(exportName('a/b:c', 'png', 'x'), 'a_b_c')
+})

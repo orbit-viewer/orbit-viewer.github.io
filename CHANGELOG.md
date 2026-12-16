@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Export asks for a file name; leaving it empty keeps the default.
+- Overlaid tracks show a colour key in the linear view and its exports.
+- Select several signal tracks to smooth, sharpen or re-bin them together.
+- Smoothing can be typed as a number.
+- `z` and `x` zoom in and out.
+
+## Unreleased
+
 ### Changed
 - Default strand colours: plus strand red, minus strand blue (as in run-on sequencing papers). Saved sessions keep their own colours.
 

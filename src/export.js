@@ -9,6 +9,12 @@ function serialize(svgEl) {
   return new XMLSerializer().serializeToString(clone)
 }
 
+// Name typed in the export dialog, without the extension; blank keeps the default.
+export function exportName(typed, ext, fallback) {
+  const name = typed.trim().replace(new RegExp(`\\.${ext}$`, 'i'), '').replace(/[\/\\:*?"<>|]/g, '_').trim()
+  return name || fallback
+}
+
 function download(blob, filename) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)

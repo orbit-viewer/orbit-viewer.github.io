@@ -93,8 +93,13 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
   // Bands.
   const owners = ringOwners(tracks)
   // Full track names in the gutter, wrapped; a band is never shorter than its label.
-  const labelLines = (t) => (t.type === 'signal' && t.group ? tracks.filter((m) => m.type === 'signal' && m.group === t.group) : [t])
-    .flatMap((m) => wrapName(m.name, Math.floor((narrow ? (w - 80) / 6.5 : 20) / textScale)))
+  // Overlaid samples get a colour key: a swatch on the first line of each name (exported with the figure).
+  const labelLines = (t) => {
+    const members = t.type === 'signal' && t.group ? tracks.filter((m) => m.type === 'signal' && m.group === t.group) : [t]
+    const keyed = members.length > 1
+    return members.flatMap((m) => wrapName(m.name, Math.floor((narrow ? (w - 80) / 6.5 : keyed ? 18 : 20) / textScale))
+      .map((name, i) => ({ name, keyed, colors: keyed && i === 0 ? (m.strand === 'paired' ? [m.color, m.colorMinus] : [m.color]) : [] })))
+  }
   const labels = new Map(owners.map((t) => [t.id, labelLines(t)]))
   // Beside the plot a band must be as tall as its label; above it the label has its own row.
   const minHeights = narrow ? [] : owners.map((t) => (labels.get(t.id).length + (t.type === 'signal' ? 1 : 0)) * 13 * textScale + 4)
@@ -167,12 +172,16 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
       }
     }
     const names = labels.get(track.id)
+    const label = ({ name, colors }, tx, sx, y, attrs) => {
+      colors.forEach((fill, i) => el('rect', { x: sx + (i * 10) / colors.length, y: y - 9, width: 10 / colors.length, height: 10, fill, 'data-swatch': '' }, g))
+      text(g, name, tx, y, { 'font-size': 11, fill: theme.fg, ...attrs })
+    }
     if (narrow) {
       const first = top - 4 - (names.length - 1) * 13 * textScale
-      names.forEach((n, i) => text(g, n, x0, first + i * 13 * textScale, { 'font-size': 11, fill: theme.fg }))
+      names.forEach((n, i) => label(n, x0 + (n.keyed ? 14 : 0), x0, first + i * 13 * textScale, {}))
       if (rangeLine) text(g, rangeLine, x0 + w, top - 4, { 'font-size': 10, fill: theme.muted, 'text-anchor': 'end' })
     } else {
-      names.forEach((n, i) => text(g, n, x0 - 8, top + 12 + i * 13 * textScale, { 'font-size': 11, fill: theme.fg, 'text-anchor': 'end' }))
+      names.forEach((n, i) => label(n, x0 - 8 - (n.keyed ? 14 : 0), x0 - 18, top + 12 + i * 13 * textScale, { 'text-anchor': 'end' }))
       if (rangeLine) text(g, rangeLine, x0 - 8, top + 12 + names.length * 13 * textScale, { 'font-size': 10, fill: theme.muted, 'text-anchor': 'end' })
     }
   }

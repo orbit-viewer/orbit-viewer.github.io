@@ -61,7 +61,10 @@
     .row select { min-width: 0; max-width: 100%; } /* long track names in the options */
     .row.small { font-size: 12px; color: var(--muted); }
     .row.small input[type=number] { width: 64px; }
-    .row.small input[type=range] { flex: 1; }
+    .row.small input[type=range] { flex: 1; min-width: 0; }
+    .row.small input.smooth-n { width: 54px; }
+    .smooth-u { min-width: 30px; }
+    .track-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     /* The name has its own line (colours and buttons wrap below) and shows in full. */
     .track-card > .row:first-child { flex-wrap: wrap; }
     .track-name { flex: 1 1 calc(100% - 50px); min-width: 0; overflow-wrap: anywhere; font-weight: 600; cursor: text; }
@@ -93,6 +96,10 @@
     #pick-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; max-width: 90%; }
     #pick-dialog[open] { display: flex; flex-direction: column; gap: 6px; }
     #pick-dialog button { text-align: left; }
+    #export-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; width: 380px; max-width: 90%; }
+    #export-dialog label { display: flex; align-items: center; gap: 6px; margin: 12px 0; }
+    #export-dialog input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; }
+    #export-dialog .actions { display: flex; flex-direction: row-reverse; gap: 6px; }
     #session-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; min-width: 340px; max-width: 90%; line-height: 1.8; }
     #session-files { list-style: none; padding: 0; margin: 8px 0; }
     #text-settings { border-top: 1px solid var(--line); margin-top: 4px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -112,7 +119,7 @@
       .mouse-hint { display: none; }
       button, select { min-height: 34px; }
       /* iOS zooms the page when a smaller text field gets focus. */
-      #search, #motif-assembly, #motif-own input, #feature-form textarea, #feature-form input { font-size: 16px; }
+      #search, #export-dialog input, #motif-assembly, #motif-own input, #feature-form textarea, #feature-form input { font-size: 16px; }
     }
     @media (max-width: 720px) {
       body { height: 100dvh; }
@@ -218,11 +225,11 @@
         pinch: zoom · drag: pan (rotate in circular view) · tap a feature: zoom to it<br />
         <b>Keyboard</b><br />
         <kbd>/</kbd> search · <kbd>R</kbd> reset view · <kbd>V</kbd> circular / linear · <kbd>?</kbd> this panel · <kbd>Esc</kbd> close<br />
-        <kbd>+</kbd> <kbd>-</kbd> zoom in / out 25% · <kbd>←</kbd> <kbd>→</kbd> pan 12% (<kbd>Shift</kbd> 50%)<br />
+        <kbd>+</kbd> <kbd>-</kbd> or <kbd>z</kbd> <kbd>x</kbd> zoom in / out 25% · <kbd>←</kbd> <kbd>→</kbd> pan 12% (<kbd>Shift</kbd> 50%)<br />
         <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>]</kbd> <kbd>[</kbd> Y scale up / down<br />
         <kbd>y</kbd> autoscale Y to this view and hold it (press again in a new place to refit) · <kbd>Shift</kbd>+<kbd>y</kbd> let Y follow the view again<br />
-        <kbd>s</kbd> <kbd>S</kbd> smooth less / more (all tracks)<br />
-        <kbd>b</kbd> <kbd>B</kbd> fewer / more bins (all tracks)<br />
+        <kbd>s</kbd> <kbd>S</kbd> smooth less / more (selected tracks, or all)<br />
+        <kbd>b</kbd> <kbd>B</kbd> fewer / more bins (selected tracks, or all)<br />
         <kbd>t</kbd> bars (default) / area outline<br />
         <b>Bars only</b>: <kbd>h</kbd> fixed height per read (linear)<br />
         <kbd>p</kbd> same Y axis for all tracks<br />
@@ -243,8 +250,9 @@
     </div>
     <aside>
       <div id="globals" class="track-card" hidden>
-        <div class="row small">smooth <input id="g-smooth" type="range" min="0" max="2000" step="10" title="All signal tracks (s / S)" /><span id="g-smooth-v"></span></div>
-        <div class="row small">sharpen <input id="g-sharpen" type="range" min="0" max="100" step="5" title="All signal tracks (k / K)" /><span id="g-sharpen-v"></span></div>
+        <div class="row small" title="Tick “select” on tracks to change only those"><span id="g-target"></span><span class="spacer"></span><button id="g-select-all" type="button">Select all</button><button id="g-select-none" type="button">Clear</button></div>
+        <div class="row small">smooth <input id="g-smooth" type="range" min="0" max="2000" step="10" title="Smoothing (s / S)" /><input id="g-smooth-n" class="smooth-n" type="number" min="0" aria-label="Smoothing value" /><span id="g-smooth-u" class="smooth-u"></span></div>
+        <div class="row small">sharpen <input id="g-sharpen" type="range" min="0" max="100" step="5" title="Sharpening (k / K)" /><span id="g-sharpen-v"></span></div>
         <div class="row small">
           <label title="One plus and one minus colour for all signal tracks"><input id="g-uniform" type="checkbox" /> same colours</label>
           <span class="spacer"></span>
@@ -286,6 +294,13 @@
       <input id="motif-fasta-input" type="file" accept=".fa,.fasta,.fna,.gz" hidden />
     </div>
     <div style="text-align: right"><button id="motif-close" type="button">Close</button></div>
+  </dialog>
+  <dialog id="export-dialog">
+    <form method="dialog">
+      <b>Export</b>
+      <label>File name <input id="export-name" autocomplete="off" spellcheck="false" /><span id="export-ext"></span></label>
+      <div class="actions"><button value="ok">Export</button><button value="cancel">Cancel</button></div>
+    </form>
   </dialog>
   <dialog id="session-dialog">
     <b>Open these files to finish</b>
