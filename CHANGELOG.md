@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The search box takes coordinates: `chr6:31,827,000-31,831,000`.
+- Linear, square-root and log Y scale (`l`).
+- **Tools → Compare two samples…**: a log2(treatment / control) track.
+- **Export → Several regions…**: one figure per gene or region, in a zip.
+- Installable as an app, and works offline.
 - Export asks for a file name; leaving it empty keeps the default.
 - Overlaid tracks show a colour key in the linear view and its exports.
 - Select several signal tracks to smooth, sharpen or re-bin them together.

@@ -60,7 +60,14 @@ Small test files (`chrM.plus.bw`, `chrM.minus.bw`, `sample.bed`) are in [`test/f
 
 The DNA comes from the assembly you loaded with **Fetch annotation…** (downloaded from UCSC), from a GenBank record, or from a FASTA file (`.fa`, `.fasta`, `.fna`, also `.gz`). You can also choose an assembly in the popup. FASTA files are read into memory, so use an assembly name for large genomes.
 
+## Compare two samples
+
+**Tools → Compare two samples…** adds a track with log2(treatment / control) for the plus strand, the minus strand or both added up. Both samples are read on the same bins, with one read per bin as pseudocount. They must already be on the same scale.
+
 ## Find your way around
+
+Type a gene name in the search box, or coordinates such as `chr6:31,827,000-31,831,000` (1-based; without a chromosome the one on screen is used).
+
 
 - **Circular view**. **View → Gene rings** sets how wide gene and motif rings are (normal, slim, or fill to use all the room). A legend at the top right gives each ring's colour and name, innermost first. bp 1 is marked, at 12 o'clock in the full view, and bp increases clockwise (hint in the centre). A live readout shows the position under the cursor, with the gene name when over one. When zoomed, a minimap at top left shows the current window as a highlighted arc; click it to jump.
 - **Linear view** (default). Switch with the circle/line button left of **View**, with `v`, or from the **View** menu. Ruler on top, tracks stacked below, strand pairs mirrored about a centre line. Panning and zooming stop at both sequence ends; to look across the join of a circular genome, use the circular view. Position is kept when you switch views (a window that crosses the join moves to fit inside the ends).
@@ -90,6 +97,7 @@ The bar at the top of the side panel applies to all signal tracks:
 | same Y axis | `p` | one Y range for all signal tracks, in both styles |
 | style | `t` | bars (default) or curve |
 | lock | `y` / `Y` | freeze Y while you move around |
+| Y scale | `l` | linear, square root or log (three decades). Axis labels stay in the original units. |
 | Y− / Y+ | `↓` `↑` or `[` `]` | shrink / grow the Y range |
 | bins | `b` / `B` | fewer / more bins. Default is automatic: one bin per screen point in linear bars, otherwise about one per 2 screen pixels (area style: one per nucleotide at 4 kb or less). |
 
@@ -104,13 +112,14 @@ Each track card has visibility, colour, order (drag the `⠿` handle or use ↑/
 - **Dark mode / Light mode** (under **View**) follows the system setting until clicked, then remembers your choice. Exports use the current mode.
 - **Font** and **Text size** (under **View**) set the text in the figure. **Other…** takes any font installed on your computer. SVG and HTML exports store only the font name; PNG keeps the look everywhere.
 - **SVG**, **PNG** (3x), or **HTML**: a single self-contained file with the current view inlined, easy to share.
+- **Export → Several regions…** takes a list of genes or coordinates and saves one PNG or SVG per line, with the current tracks and settings, in a zip.
 - **Save session / Load session** (under **Session**) stores the view, track settings, motifs and fetched annotation names as JSON, not the data. Loading it fetches the annotation and adds the motifs, then lists the files to open. Select them all at once; they are matched by file name.
 
 ## Known limits
 
 - Plus/minus is taken from the filename. Stranded RNA-seq (dUTP) puts reads on the opposite strand to the gene, so name files by transcript strand.
 - Checked in desktop Chromium only. Other browsers should work but are untested.
-- The auto Y range follows the tallest bin, so one spike can flatten the rest. Use Y−/Y+ or a fixed range. There is no log or sqrt scale yet.
+- The auto Y range follows the tallest bin, so one spike can flatten the rest. Use Y−/Y+, a fixed range, or the √ / log scale.
 
 ## Development
 
