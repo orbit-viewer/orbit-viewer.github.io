@@ -1,6 +1,6 @@
 // src/draw-linear.js — linear (straight) SVG scene from already-fetched data.
 // Same inputs and hit-test shape as drawScene: bands carry top/bottom (y) instead of radii.
-import { el, text, textScale, onColor, EXON_MIN_PX, haloLabel, fmtVal, prepareSignalBands, resolveScale, Y_HEADROOM } from './draw.js'
+import { el, text, textScale, onColor, EXON_MIN_PX, haloLabel, fmtVal, prepareSignalBands, resolveScale, applyYMode, Y_MODE_LABELS, Y_HEADROOM } from './draw.js'
 import { ringOwners, splitMarks, markStyle } from './tracks.js'
 import { rulerTicks, niceStep, visibleSegments, signalMarkPoints } from './render.js'
 import { BASE_VAR } from './signal.js'
@@ -159,6 +159,7 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
     } else if (band.rawScale) {
       const scale = resolveScale(band, ys, sharedMax, bandMax)
       band.scale = scale
+      applyYMode(band, scale, ys.mode)
       const over = marksOn(track)
       for (const a of over) if (a.marks === 'lines') drawMarks(bandG, a, band, genome, x0, w, 0, theme)
       if (scale.lo < 0) el('line', { x1: x0, y1: zeroLineY(band, scale), x2: x0 + w, y2: zeroLineY(band, scale), stroke: theme.muted, 'stroke-width': 0.5, 'stroke-dasharray': '2 2' }, bandG)
@@ -172,7 +173,7 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
       for (const a of over) if (a.marks === 'hover') drawHoverMarks(bandG, a, band, genome, x0, w, theme)
       for (const a of over) if (a.marks === 'signal') drawSignalMarks(bandG, a, band, genome, x0, w, theme)
       for (const a of over) if (a.marks === 'lines' && !a.motif) offset += drawLineNames(bandG, a, band, genome, theme, x0, w, offset)
-      rangeLine = `${fmtVal(scale.lo)}…${fmtVal(scale.hi)}`
+      rangeLine = `${fmtVal(scale.lo)}…${fmtVal(scale.hi)}${Y_MODE_LABELS[ys.mode] ? ` ${Y_MODE_LABELS[ys.mode]}` : ''}`
       const paired = band.members.find((m) => m.track.strand === 'paired')
       if (paired) {
         text(bandG, '+', x0 + 5, top + 12, { 'font-size': 12, 'font-weight': 700, fill: paired.track.color })

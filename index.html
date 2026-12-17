@@ -236,7 +236,7 @@
         <kbd>y</kbd> autoscale Y to this view and hold it (press again in a new place to refit) · <kbd>Shift</kbd>+<kbd>y</kbd> let Y follow the view again<br />
         <kbd>s</kbd> <kbd>S</kbd> smooth less / more (selected tracks, or all)<br />
         <kbd>b</kbd> <kbd>B</kbd> fewer / more bins (selected tracks, or all)<br />
-        <kbd>t</kbd> style: bars (default) / curve<br />
+        <kbd>t</kbd> style: bars (default) / curve · <kbd>l</kbd> Y scale: linear / √ / log<br />
         <b>Bars only</b>: <kbd>h</kbd> fixed height per read (linear)<br />
         <kbd>p</kbd> same Y axis for all tracks<br />
         <b>Curve only</b>: <kbd>k</kbd> <kbd>K</kbd> sharpen less / more<br />
@@ -275,6 +275,11 @@
         <div class="row small">style
           <span class="seg" role="group" aria-label="Signal style">
             <button id="g-bars" type="button" title="Bars: smoothing follows the screen (t)">Bars</button><button id="g-curve" type="button" title="Curve: smoothing in bp, can sharpen (t)">Curve</button>
+          </span>
+        </div>
+        <div class="row small">Y scale
+          <span id="g-ymode" class="seg" role="group" aria-label="Y scale">
+            <button type="button" data-ymode="linear" title="Linear (l)">Linear</button><button type="button" data-ymode="sqrt" title="Square root: lifts low signal next to tall peaks (l)">√</button><button type="button" data-ymode="log" title="Logarithmic, three decades: lifts low signal the most (l)">Log</button>
           </span>
         </div>
         <div class="row small">

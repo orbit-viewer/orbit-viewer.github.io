@@ -110,3 +110,12 @@ export function gaussBins(bins, { level = 0, ptPerBin = 1, abs = false } = {}) {
     return { ...b, value: acc / sum }
   })
 }
+
+// Y axis modes. A value is moved to where it should be drawn on a linear axis that ends at
+// `max`: 0 and max stay put, everything between is lifted. Log covers three decades.
+export function squash(value, max, mode) {
+  if (!mode || mode === 'linear' || !(max > 0)) return value
+  const x = Math.abs(value) / max
+  const y = mode === 'sqrt' ? Math.sqrt(x) : Math.log1p(999 * x) / Math.log(1000)
+  return Math.sign(value) * y * max
+}

@@ -18,6 +18,7 @@ import {
 } from './render.js'
 import { ringOwners, splitMarks, markStyle } from './tracks.js'
 import { wrapName } from './linear.js'
+import { squash } from './signal.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const SYSTEM_FONT = 'system-ui, -apple-system, Segoe UI, sans-serif'
@@ -171,7 +172,7 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
   const { bandMax, sharedMax } = prepareSignalBands(scene.bands, tracks, data)
   scene.bandMax = bandMax
   const marksOn = (band) => marks.filter((a) => band.members?.some((m) => m.track.id === a.over))
-  drawLegend(root, scene.bands, width - legendW, theme, marksOn)
+  drawLegend(root, scene.bands, width - legendW, theme, marksOn, ys.mode)
 
   for (const band of scene.bands) {
     const { track, innerRadius, outerRadius } = band
@@ -183,6 +184,7 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
     } else if (band.rawScale) {
       const scale = resolveScale(band, ys, sharedMax, bandMax)
       band.scale = scale
+      applyYMode(band, scale, ys.mode)
       const over = marksOn(band)
       for (const a of over) if (a.marks === 'lines') drawMarks(bandG, a, band, genome, 0, theme)
       const zero = zeroLineRadius(band, scale)
@@ -203,12 +205,12 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
 }
 
 // Which ring is which: colour swatches and full names, in track order (innermost first).
-function drawLegend(root, bands, x, theme, marksOn) {
+function drawLegend(root, bands, x, theme, marksOn, yMode) {
   if (!bands.length) return
   const g = el('g', { 'data-legend': '' }, root)
   const line = 14 * textScale
   let y = 20
-  text(g, 'Rings, inner to outer', x, y, { 'font-size': 10, fill: theme.muted })
+  text(g, `Rings, inner to outer${Y_MODE_LABELS[yMode] ? ` (${Y_MODE_LABELS[yMode]} scale)` : ''}`, x, y, { 'font-size': 10, fill: theme.muted })
   y += line + 2
   for (const band of bands) {
     const members = band.track.type === 'signal' ? [...band.members.map((m) => m.track), ...marksOn(band)] : [band.track]
@@ -247,6 +249,22 @@ export function prepareSignalBands(bands, tracks, data) {
   const bandMax = new Map(bands.filter((b) => b.rawScale).map((b) => [b.track.id, Math.max(Math.abs(b.rawScale.lo), Math.abs(b.rawScale.hi))]))
   return { bandMax, sharedMax: Math.max(0, ...bandMax.values()) }
 }
+
+// Log / sqrt Y: after the scale is known, move the values to their drawn height. Scales,
+// locks and axis labels stay in real units; `raw` keeps the real values for the tooltip.
+export function applyYMode(band, scale, mode) {
+  if (!mode || mode === 'linear') return
+  const max = Math.max(Math.abs(scale.lo), Math.abs(scale.hi))
+  const map = (bins) => bins.map((b) => ({ ...b, value: squash(b.value, max, mode) }))
+  band.layers = band.layers.map(([bins, color]) => [map(bins), color])
+  band.members = band.members.map((m) => ({
+    ...m,
+    raw: m.data,
+    data: Object.fromEntries(Object.entries(m.data).map(([k, bins]) => [k, map(bins)])),
+  }))
+}
+
+export const Y_MODE_LABELS = { sqrt: '√', log: 'log' }
 
 // Auto scales stop short of the band edge, so the tallest peak never touches the top (or bottom).
 export const Y_HEADROOM = 1.2

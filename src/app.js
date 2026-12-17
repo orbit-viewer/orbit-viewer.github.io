@@ -75,7 +75,7 @@ const NT_MAX_SPAN = 4000 // area style: windows up to this many bp show every nu
 // Global Y controls: shared symmetric max, zoom factor, locked autoscale. `bars` is the default
 // style (Gaussian bars); off = area outline. Bars, linear: unit = one read's score per track;
 // gain = held pt-per-density (a = fit the current view, f = fixed read height); fit = refit on the next draw.
-const ySettings = { shared: false, sharedOther: false, sharedLock: null, factor: 1, locked: null, bars: true, readGain: false, unit: new Map(), gain: new Map(), fit: false }
+const ySettings = { mode: 'linear', shared: false, sharedOther: false, sharedLock: null, factor: 1, locked: null, bars: true, readGain: false, unit: new Map(), gain: new Map(), fit: false }
 const loneStrand = new Map() // trackId -> { key, side, file } for unpaired strand files, so a later opposite file can join them
 const bigWigHandles = new Map() // trackId -> makeHandle(): { chromSizes, single } | { chromSizes, plus, minus }, each side an opened file
 
@@ -262,6 +262,7 @@ function syncGlobals() {
   $('g-sharpen-v').textContent = targets[0].sharpen ? `${targets[0].sharpen}%` : 'off'
   $('g-shared').checked = ySettings.shared
   $('g-lock').checked = ySettings.shared ? !!ySettings.sharedLock : !!ySettings.locked || ySettings.gain.size > 0
+  for (const b of $('g-ymode').children) b.setAttribute('aria-pressed', String(b.dataset.ymode === ySettings.mode))
   $('g-uniform').checked = uniform.on
   $('g-plus').value = uniform.plus
   $('g-minus').value = uniform.minus
@@ -607,6 +608,7 @@ function applyPendingSession() {
   if (session.mode) { const m = session.mode; delete session.mode; setMode(m) } // once
   if (session.uniform) { Object.assign(uniform, session.uniform); delete session.uniform } // once
   if (session.sameY) { setShared(!!session.sameY[ySettings.bars ? 'bars' : 'area']); ySettings.sharedOther = !!session.sameY[ySettings.bars ? 'area' : 'bars']; delete session.sameY } // once
+  if (session.yMode) { setYMode(session.yMode); delete session.yMode } // once
   if (session.text) { applyTextStyle(session.text); delete session.text } // once
   if (genome) {
     for (const s of session.tracks) if (s.motif && !trackList.some((t) => sameTrack(s, t))) addMotifTrack(s.motif)
@@ -653,7 +655,7 @@ $('session-choose').addEventListener('click', () => $('file-input').click())
 $('session-close').addEventListener('click', () => $('session-dialog').close())
 
 function saveSession() {
-  const blob = new Blob([JSON.stringify(captureSession(genome, trackList, mode, uniform, { ...motifTools.source(), text: { ...textStyle }, sameY: { bars: ySettings.bars ? ySettings.shared : ySettings.sharedOther, area: ySettings.bars ? ySettings.sharedOther : ySettings.shared } }), null, 2)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify(captureSession(genome, trackList, mode, uniform, { ...motifTools.source(), text: { ...textStyle }, yMode: ySettings.mode, sameY: { bars: ySettings.bars ? ySettings.shared : ySettings.sharedOther, area: ySettings.bars ? ySettings.sharedOther : ySettings.shared } }), null, 2)], { type: 'application/json' })
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${genome?.name ?? 'orbit'}_session.json` })
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
@@ -740,7 +742,8 @@ function describe(loc) {
     }
   }
   if (!band.members?.length) return { text: pos, feature: null }
-  const lines = band.members.map(({ track, data: d }) => {
+  const lines = band.members.map(({ track, data, raw }) => {
+    const d = raw ?? data
     const bins = d.bins || d.plusBins
     const size = bins[0].end - bins[0].start
     // Bins may start before the window (integer-bp snapping), so index from the first bin.
@@ -964,6 +967,8 @@ function setMode(next) {
   requestRender()
 }
 const setShared = (on) => { ySettings.shared = on; ySettings.sharedLock = null; requestRender() }
+const Y_MODES = ['linear', 'sqrt', 'log']
+const setYMode = (m) => { ySettings.mode = Y_MODES.includes(m) ? m : 'linear'; requestRender() }
 const toggleStyle = () => { ySettings.bars = !ySettings.bars; [ySettings.shared, ySettings.sharedOther] = [ySettings.sharedOther, ySettings.shared]; ySettings.sharedLock = null; ySettings.gain.clear(); rebuildPanel(); requestRender() }
 const toggleMode = () => setMode(mode === 'linear' ? 'circular' : 'linear')
 $('mode-btn').addEventListener('click', toggleMode)
@@ -972,6 +977,7 @@ const KEYS = {
   v: toggleMode,
   r: () => { genome = resetView(genome); ySettings.gain.clear(); requestRender() },
   t: toggleStyle,
+  l: () => setYMode(Y_MODES[(Y_MODES.indexOf(ySettings.mode) + 1) % 3]),
   h: () => { if (ySettings.bars && mode === 'linear') { ySettings.readGain = !ySettings.readGain; ySettings.gain.clear(); requestRender() } }, // fixed read height
   '[': () => { ySettings.factor = clamp(ySettings.factor / 1.25, 0.1, 10); requestRender() },
   ']': () => { ySettings.factor = clamp(ySettings.factor * 1.25, 0.1, 10); requestRender() },
@@ -1048,6 +1054,7 @@ for (const side of ['plus', 'minus']) {
 $('g-shared').addEventListener('change', (e) => setShared(e.target.checked))
 $('g-bars').addEventListener('click', () => { if (!ySettings.bars) toggleStyle() })
 $('g-curve').addEventListener('click', () => { if (ySettings.bars) toggleStyle() })
+$('g-ymode').addEventListener('click', (e) => e.target.dataset.ymode && setYMode(e.target.dataset.ymode))
 $('g-lock').addEventListener('change', (e) => (e.target.checked ? KEYS.y() : KEYS.Y()))
 $('g-ydown').addEventListener('click', KEYS['['])
 $('g-yup').addEventListener('click', KEYS[']'])
