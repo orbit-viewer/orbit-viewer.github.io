@@ -20,6 +20,7 @@ export function captureSession(genome, trackList, mode, uniform, sequence) {
       strand: t.strand,
       ...Object.fromEntries([...ORIGIN, ...KEYS].filter((k) => k in t).map((k) => [k, t[k]])),
       // Ids change on reload, so an overlay is saved as the position of its signal track.
+      ...(t.ratio ? { ratio: { a: trackList.findIndex((o) => o.id === t.ratio.a), b: trackList.findIndex((o) => o.id === t.ratio.b), side: t.ratio.side } } : {}),
       ...(trackList.some((o) => o.id === t.over) ? { overTrack: trackList.findIndex((o) => o.id === t.over) } : {}),
     })),
   }
@@ -38,6 +39,7 @@ const fileNames = (t) => (t.files ? [t.files.single, t.files.plus, t.files.minus
 export function sameTrack(saved, t) {
   if (saved.type !== t.type) return false
   if (saved.motif || t.motif) return saved.motif === t.motif
+  if (saved.ratio || t.ratio) return !!saved.ratio && !!t.ratio && saved.ratio.side === t.ratio.side && saved.name === t.name
   if (saved.source) return saved.source === t.source
   if (saved.file) return saved.file === t.file
   if (saved.files) return fileNames(saved).join('\n') === fileNames(t).join('\n')
@@ -62,7 +64,7 @@ export function applySessionTracks(session, trackList) {
 export function neededFiles(session, trackList, fasta) {
   const out = []
   for (const s of session.tracks) {
-    if (s.motif || s.source) continue
+    if (s.motif || s.source || s.ratio) continue
     const done = trackList.some((t) => sameTrack(s, t))
     const names = s.files ? fileNames(s) : [s.file ?? s.name]
     for (const label of names) out.push({ label, done })

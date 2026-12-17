@@ -63,8 +63,8 @@ export function renderTrackPanel(panelEl, trackList, cb) {
     const shared = track.type === 'signal' && cb.uniformColors()
     if (shared) Object.assign(color, { disabled: true, title: 'Same colours for all tracks is on' })
     const head = h('div', { className: 'row' }, grip, visible, name, color)
-    if (track.strand === 'paired') {
-      const minus = h('input', { type: 'color', value: track.colorMinus, title: 'Minus-strand colour' })
+    if (track.strand === 'paired' || track.ratio) {
+      const minus = h('input', { type: 'color', value: track.colorMinus, title: track.ratio ? 'Colour where the control is higher' : 'Minus-strand colour' })
       minus.addEventListener('input', () => cb.onColorMinus(track.id, minus.value))
       if (shared) Object.assign(minus, { disabled: true, title: 'Same colours for all tracks is on' })
       head.append(minus)
@@ -124,7 +124,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
       sharpen.addEventListener('input', () => { sharpenVal.textContent = Number(sharpen.value) ? `${sharpen.value}%` : 'off'; cb.onSharpen(track.id, Number(sharpen.value)) })
       const group = h('select', { title: 'Draw on the same track as another signal track' }, h('option', { value: '', textContent: 'own track' }))
       for (const o of sorted) {
-        if (o.type === 'signal' && o.id !== track.id) group.append(h('option', { value: o.id, textContent: `overlay with ${o.name}` }))
+        if (o.type === 'signal' && !o.ratio && o.id !== track.id) group.append(h('option', { value: o.id, textContent: `overlay with ${o.name}` }))
       }
       const mates = sorted.filter((o) => o.id !== track.id && o.type === 'signal' && o.group && o.group === track.group)
       group.value = mates.length ? String(mates[0].id) : ''
@@ -132,15 +132,15 @@ export function renderTrackPanel(panelEl, trackList, cb) {
       const pick = h('input', { type: 'checkbox', checked: cb.isSelected(track.id) })
       card.classList.toggle('selected', pick.checked)
       pick.addEventListener('change', () => { card.classList.toggle('selected', pick.checked); cb.onSelect(track.id, pick.checked) })
-      card.append(h('div', { className: 'row small' }, h('label', { title: 'Change several tracks at once with the controls at the top', style: 'white-space: nowrap' }, pick, ' select'), group))
+      card.append(h('div', { className: 'row small' }, h('label', { title: 'Change several tracks at once with the controls at the top', style: 'white-space: nowrap' }, pick, ' select'), ...(track.ratio ? [] : [group])))
       if (track.strand === 'paired') {
         const swap = h('button', { textContent: 'Swap +/−', title: 'Exchange which file is the plus strand' })
         swap.addEventListener('click', () => cb.onSwapStrands(track.id))
         const split = h('button', { textContent: 'Split', title: 'Back to two separate tracks' })
         split.addEventListener('click', () => cb.onSplitStrands(track.id))
         card.append(h('div', { className: 'row small' }, swap, split))
-      } else {
-        const mates = sorted.filter((o) => o.type === 'signal' && o.strand === 'unstranded' && o.id !== track.id)
+      } else if (!track.ratio) {
+        const mates = sorted.filter((o) => o.type === 'signal' && !o.ratio && o.strand === 'unstranded' && o.id !== track.id)
         if (mates.length) {
           const merge = h('select', { title: 'This track becomes the plus strand; the one you pick becomes the minus strand' }, h('option', { value: '', textContent: 'merge as + with…' }))
           for (const o of mates) merge.append(h('option', { value: o.id, textContent: `− strand: ${o.name}` }))
@@ -156,7 +156,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
       )
     }
     if (track.type === 'annotation') {
-      const signals = sorted.filter((o) => o.type === 'signal')
+      const signals = sorted.filter((o) => o.type === 'signal' && !o.ratio)
       if (signals.length) {
         const over = h('select', { title: 'Draw these features on top of a signal track' }, h('option', { value: '', textContent: 'own track' }))
         for (const o of signals) over.append(h('option', { value: o.id, textContent: `overlay on ${o.name}` }))

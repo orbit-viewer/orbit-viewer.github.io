@@ -43,6 +43,7 @@ import { withExons } from './exons.js'
 import { attachFeedback } from './feedback.js'
 import { fetchDemoFiles } from './demo.js'
 import { parseLocus } from './locus.js'
+import { createRatioTrack, sideBins, pseudocount, ratioBins } from './ratio.js'
 import { readText } from './read-text.js'
 import { layoutHits, genbankSequence } from './motif.js'
 import { createMotifTools } from './motif-tools.js'
@@ -183,11 +184,29 @@ async function fetchSignal(track, handle, autoBins) {
   return { bins: tf(await load(handle.single), false) }
 }
 
+// log2(treatment / control). Both samples are read on the same bins (a few points wide, or the
+// ratio is all noise) and smoothed with the ratio track's own setting before dividing.
+async function fetchRatio(track, autoBins) {
+  const n = track.binCount || Math.max(50, Math.round(autoBins / (ySettings.bars ? 4 : 2)))
+  const handles = [track.ratio.a, track.ratio.b].map((id) => bigWigHandles.get(id))
+  const [a, b] = await Promise.all(handles.map(async (handle) => sideBins(
+    await fetchSignal({ strand: handle.single ? 'unstranded' : 'paired', binCount: n, smooth: track.smooth, sharpen: 0 }, handle, n),
+    track.ratio.side,
+  )))
+  const units = handles.map((h) => Math.min(...[h.single, h.plus, h.minus].map((o) => o?.unit).filter(Boolean))).filter(Number.isFinite)
+  return { bins: ratioBins(a, b, pseudocount(units, a[0].end - a[0].start, a, b)) }
+}
+
 async function render() {
   if (!genome) return
   const gen = ++renderGeneration
   const width = svg.clientWidth
   const height = scroller.clientHeight // the window, not the svg: the svg grows when tracks don't fit
+  // A ratio track goes when either of its samples does.
+  if (trackList.some((t) => t.ratio && !(bigWigHandles.has(t.ratio.a) && bigWigHandles.has(t.ratio.b)))) {
+    trackList = trackList.filter((t) => !t.ratio || (bigWigHandles.has(t.ratio.a) && bigWigHandles.has(t.ratio.b)))
+    rebuildPanel()
+  }
   const { start, span } = genome.view
   const visible = applyUniformColors(visibleTracksInOrder(trackList), uniform)
     .map((t) => {
@@ -205,8 +224,8 @@ async function render() {
   try {
     await Promise.all(
       visible
-        .filter((t) => t.type === 'signal' && bigWigHandles.has(t.id))
-        .map(async (t) => data.set(t.id, await fetchSignal(t, bigWigHandles.get(t.id), autoBins)))
+        .filter((t) => t.type === 'signal' && (t.ratio || bigWigHandles.has(t.id)))
+        .map(async (t) => data.set(t.id, await (t.ratio ? fetchRatio(t, autoBins) : fetchSignal(t, bigWigHandles.get(t.id), autoBins))))
     )
   } catch (err) {
     showError(`Couldn't read signal: ${err.message}`)
@@ -613,6 +632,11 @@ function applyPendingSession() {
   if (genome) {
     for (const s of session.tracks) if (s.motif && !trackList.some((t) => sameTrack(s, t))) addMotifTrack(s.motif)
   }
+  for (const s of session.tracks) {
+    if (!s.ratio || trackList.some((t) => sameTrack(s, t))) continue
+    const [ta, tb] = [s.ratio.a, s.ratio.b].map((i) => session.tracks[i] && trackList.find((t) => sameTrack(session.tracks[i], t)))
+    if (ta && tb) trackList = addTrack(trackList, createRatioTrack({ a: ta, b: tb, side: s.ratio.side, name: s.name }))
+  }
   trackList = applySessionTracks(session, trackList)
   // Back to the saved chromosome, then the saved window.
   const saved = session.genome
@@ -924,8 +948,26 @@ for (const [button, list] of menus) {
 document.addEventListener('click', () => closeMenus())
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus())
 $('tools-menu').addEventListener('click', (e) => {
-  if (e.target.closest('[data-tool]')?.dataset.tool === 'motif') motifTools.open()
+  const tool = e.target.closest('[data-tool]')?.dataset.tool
+  if (tool === 'motif') motifTools.open()
+  if (tool === 'ratio') openRatioDialog()
 })
+function openRatioDialog() {
+  const samples = trackList.filter((t) => t.type === 'signal' && bigWigHandles.has(t.id))
+  if (samples.length < 2) return showError('Open two signal samples first (treatment and control).')
+  for (const [id, pick] of [['ratio-a', samples[1]], ['ratio-b', samples[0]]]) {
+    $(id).replaceChildren(...samples.map((t) => new Option(t.name, t.id, false, t === pick)))
+  }
+  const dialog = $('ratio-dialog')
+  dialog.returnValue = ''
+  dialog.onclose = () => {
+    if (dialog.returnValue !== 'ok') return
+    const [a, b] = ['ratio-a', 'ratio-b'].map((id) => samples.find((t) => t.id === Number($(id).value)))
+    if (a === b) return showError('Pick two different samples.')
+    update(addTrack(trackList, createRatioTrack({ a, b, side: $('ratio-side').value })), { rebuild: true })
+  }
+  dialog.showModal()
+}
 $('export-menu').addEventListener('click', (e) => {
   const kind = e.target.closest('[data-export]')?.dataset.export
   if (!kind || !genome) return

@@ -234,9 +234,14 @@ export function prepareSignalBands(bands, tracks, data) {
     if (owner.type !== 'signal') continue
     const members = owner.group ? tracks.filter((m) => m.type === 'signal' && m.group === owner.group) : [owner]
     band.members = members.filter((m) => data.get(m.id)).map((m) => ({ track: m, data: data.get(m.id) }))
-    band.mirrored = band.members.some((m) => m.track.strand === 'paired')
+    band.mirrored = band.members.some((m) => m.track.strand === 'paired' || m.track.ratio)
     band.layers = band.members.flatMap(({ track: m, data: d }) =>
-      m.strand === 'paired'
+      m.ratio
+        ? [
+            [d.bins.map((b) => ({ ...b, value: Math.max(0, b.value) })), m.color],
+            [d.bins.map((b) => ({ ...b, value: Math.min(0, b.value) })), m.colorMinus],
+          ]
+        : m.strand === 'paired'
         ? [
             [d.plusBins.map((b) => ({ ...b, value: Math.abs(b.value) })), m.color],
             [d.minusBins.map((b) => ({ ...b, value: -Math.abs(b.value) })), m.colorMinus],
@@ -247,13 +252,14 @@ export function prepareSignalBands(bands, tracks, data) {
     band.rawScale = computeScale(band.layers.flatMap(([bins]) => bins.map((b) => b.value)), owner.yScale, band.mirrored)
   }
   const bandMax = new Map(bands.filter((b) => b.rawScale).map((b) => [b.track.id, Math.max(Math.abs(b.rawScale.lo), Math.abs(b.rawScale.hi))]))
-  return { bandMax, sharedMax: Math.max(0, ...bandMax.values()) }
+  // A log2 ratio is in other units than the signal tracks, so it never sets the shared axis.
+  return { bandMax, sharedMax: Math.max(0, ...bands.filter((b) => b.rawScale && !b.track.ratio).map((b) => bandMax.get(b.track.id))) }
 }
 
 // Log / sqrt Y: after the scale is known, move the values to their drawn height. Scales,
 // locks and axis labels stay in real units; `raw` keeps the real values for the tooltip.
 export function applyYMode(band, scale, mode) {
-  if (!mode || mode === 'linear') return
+  if (!mode || mode === 'linear' || band.track?.ratio) return
   const max = Math.max(Math.abs(scale.lo), Math.abs(scale.hi))
   const map = (bins) => bins.map((b) => ({ ...b, value: squash(b.value, max, mode) }))
   band.layers = band.layers.map(([bins, color]) => [map(bins), color])
@@ -273,7 +279,7 @@ export const Y_HEADROOM = 1.2
 export function resolveScale(band, ys, sharedMax, bandMax) {
   let { lo, hi } = band.rawScale
   if (band.track.yScale.mode !== 'fixed') {
-    const m = (ys.shared ? ys.sharedLock ?? sharedMax : ys.locked?.get(band.track.id) ?? bandMax.get(band.track.id)) * Y_HEADROOM
+    const m = (ys.shared && !band.track.ratio ? ys.sharedLock ?? sharedMax : ys.locked?.get(band.track.id) ?? bandMax.get(band.track.id)) * Y_HEADROOM
     const f = ys.factor || 1
     lo = lo < 0 || band.mirrored ? -m / f : 0
     hi = m / f

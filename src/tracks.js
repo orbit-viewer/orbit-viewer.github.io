@@ -222,7 +222,7 @@ export function setWeight(trackList, id, weight) {
 export function applyUniformColors(trackList, { on, plus, minus }) {
   if (!on) return trackList
   return trackList.map((t) => {
-    if (t.type !== 'signal') return t
+    if (t.type !== 'signal' || t.ratio) return t
     const isMinus = t.strand !== 'paired' && strandInfo({ name: t.files.single })?.side === 'minus'
     return { ...t, color: isMinus ? minus : plus, colorMinus: minus }
   })

@@ -127,7 +127,7 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
     const bpPerPt = span / w
     const locked = new Map()
     for (const b of scene.bands) {
-      if (!b.rawScale) continue
+      if (!b.rawScale || b.track.ratio) continue
       const id = b.track.id
       const halfH = (b.bottom - b.top) / (b.mirrored ? 2 : 1)
       const peak = bandMax.get(id) * bpPerPt
@@ -173,7 +173,11 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
       for (const a of over) if (a.marks === 'hover') drawHoverMarks(bandG, a, band, genome, x0, w, theme)
       for (const a of over) if (a.marks === 'signal') drawSignalMarks(bandG, a, band, genome, x0, w, theme)
       for (const a of over) if (a.marks === 'lines' && !a.motif) offset += drawLineNames(bandG, a, band, genome, theme, x0, w, offset)
-      rangeLine = `${fmtVal(scale.lo)}…${fmtVal(scale.hi)}${Y_MODE_LABELS[ys.mode] ? ` ${Y_MODE_LABELS[ys.mode]}` : ''}`
+      rangeLine = `${fmtVal(scale.lo)}…${fmtVal(scale.hi)}${Y_MODE_LABELS[ys.mode] && !track.ratio ? ` ${Y_MODE_LABELS[ys.mode]}` : ''}`
+      if (track.ratio) {
+        text(bandG, '▲', x0 + 5, top + 12, { 'font-size': 9, fill: track.color })
+        text(bandG, '▼', x0 + 5, bottom - 5, { 'font-size': 9, fill: track.colorMinus })
+      }
       const paired = band.members.find((m) => m.track.strand === 'paired')
       if (paired) {
         text(bandG, '+', x0 + 5, top + 12, { 'font-size': 12, 'font-weight': 700, fill: paired.track.color })

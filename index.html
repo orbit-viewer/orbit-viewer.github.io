@@ -106,6 +106,11 @@
     #export-dialog label { display: flex; align-items: center; gap: 6px; margin: 12px 0; }
     #export-dialog input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; }
     #export-dialog .actions { display: flex; flex-direction: row-reverse; gap: 6px; }
+    #ratio-dialog, #batch-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; width: 420px; max-width: 90%; }
+    .tool-form { display: flex; flex-direction: column; gap: 10px; }
+    .tool-form label { display: flex; flex-direction: column; gap: 4px; }
+    .tool-form :is(select, textarea, input) { min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; }
+    .tool-form .actions { display: flex; flex-direction: row-reverse; gap: 6px; }
     #session-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 340px; max-width: 90%; line-height: 1.8; }
     #session-files { list-style: none; padding: 0; margin: 8px 0; }
     #text-settings { border-top: 1px solid var(--line); margin-top: 4px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -193,6 +198,7 @@
       <button id="tools-btn" aria-haspopup="true" aria-expanded="false">Tools ▾</button>
       <div id="tools-menu" class="menu-list" hidden>
         <button data-tool="motif">Motif finder…</button>
+        <button data-tool="ratio">Compare two samples…</button>
       </div>
     </div>
     <div class="menu">
@@ -316,6 +322,16 @@
       <input id="motif-fasta-input" type="file" accept=".fa,.fasta,.fna,.gz" hidden />
     </div>
     <div style="text-align: right"><button id="motif-close" type="button">Close</button></div>
+  </dialog>
+  <dialog id="ratio-dialog">
+    <form method="dialog" class="tool-form">
+      <b>Compare two samples</b>
+      <label>Treatment <select id="ratio-a"></select></label>
+      <label>Control <select id="ratio-b"></select></label>
+      <label>Strand <select id="ratio-side"><option value="both">Both, added up</option><option value="plus">Plus</option><option value="minus">Minus</option></select></label>
+      <div class="hint">Adds a track with log2(treatment / control). Up means more signal in the treatment. OrbiT does not normalise, so both samples must already be on the same scale (CPM or spike-in).</div>
+      <div class="actions"><button value="ok">Add track</button><button value="cancel">Cancel</button></div>
+    </form>
   </dialog>
   <dialog id="export-dialog">
     <form method="dialog">
