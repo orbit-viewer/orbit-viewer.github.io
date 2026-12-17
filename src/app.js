@@ -1138,3 +1138,6 @@ window.orbit = { get genome() { return genome }, get tracks() { return trackList
 // Narrow screens: the header menu and the track panel open on demand.
 $('menu-btn').addEventListener('click', () => document.querySelector('header').classList.toggle('open'))
 $('tracks-btn').addEventListener('click', () => document.body.classList.toggle('tracks-open'))
+
+// Offline support and "Install app"; see sw.js.
+navigator.serviceWorker?.register('sw.js').catch(() => {})

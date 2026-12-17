@@ -1,0 +1,14 @@
+{
+  "name": "OrbiT",
+  "short_name": "OrbiT",
+  "description": "Circular and linear genome viewer",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f8f9fb",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
