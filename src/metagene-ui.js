@@ -9,6 +9,30 @@ import { PALETTE } from './tracks.js'
 const $ = (id) => document.getElementById(id)
 const resolve = (sizes, name) => (name in sizes ? name : Object.keys(sizes).find((c) => normChrom(c) === normChrom(name)) ?? null)
 
+const distance = (bp, kind) => (bp === 0 ? kind.toUpperCase() : `${bp > 0 ? '+' : '−'}${Math.abs(bp) >= 1000 ? `${+(Math.abs(bp) / 1000).toFixed(2)} kb` : `${Math.round(Math.abs(bp))} bp`}`)
+
+// X labels for an axis `w` px wide. The anchor and the two ends come first, then round
+// distances wherever there is room; a label that would touch a placed one is left out.
+// box = [left, right] of the text in px from the start of the axis.
+export function axisTicks(up, down, w, kind) {
+  const range = up + down
+  const raw = range / 6
+  const pow = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= raw)
+  const round = []
+  for (let bp = Math.ceil(-up / step) * step; bp <= down; bp += step) round.push(bp || 0)
+  const out = []
+  for (const bp of new Set([0, -up || 0, down, ...round])) {
+    const label = distance(bp, kind)
+    const width = label.length * 6.5
+    const x = ((bp + up) / range) * w
+    const left = Math.min(w - width, Math.max(0, x - width / 2))
+    const box = [left, left + width]
+    if (out.every((t) => box[1] + 10 <= t.box[0] || box[0] >= t.box[1] + 10)) out.push({ bp, label, x, box })
+  }
+  return out
+}
+
 export function drawProfile(svg, series, opt, { kind, theme }) {
   svg.replaceChildren()
   const W = 760
@@ -34,10 +58,9 @@ export function drawProfile(svg, series, opt, { kind, theme }) {
     el('line', { x1: left, x2: left + w, y1: y(v), y2: y(v), stroke: theme.muted, 'stroke-opacity': v === 0 ? 0.6 : 0.2 }, svg)
     text(svg, v === 0 ? '0' : fmtVal(Math.abs(v)), left - 6, y(v) + 4, { ...small, 'text-anchor': 'end' })
   }
-  const label = (bp) => (bp === 0 ? kind.toUpperCase() : `${bp > 0 ? '+' : '−'}${Math.abs(bp) >= 1000 ? `${+(Math.abs(bp) / 1000).toFixed(2)} kb` : `${Math.round(Math.abs(bp))} bp`}`)
-  for (const bp of [-opt.up, -opt.up / 2, 0, opt.down / 2, opt.down]) {
+  for (const { bp, label, box } of axisTicks(opt.up, opt.down, w, kind)) {
     el('line', { x1: x(bp), x2: x(bp), y1: top, y2: top + h, stroke: theme.muted, 'stroke-opacity': bp === 0 ? 0.6 : 0.2, ...(bp === 0 ? { 'stroke-dasharray': '4 3' } : {}) }, svg)
-    text(svg, label(bp), x(bp), top + h + 18, { ...small, 'text-anchor': bp === -opt.up ? 'start' : bp === opt.down ? 'end' : 'middle' })
+    text(svg, label, left + (box[0] + box[1]) / 2, top + h + 18, { ...small, 'text-anchor': 'middle' })
   }
   text(svg, `Distance from ${kind.toUpperCase()}`, left + w / 2, top + h + 42, { ...small, fill: theme.fg, 'text-anchor': 'middle' })
   text(svg, 'Mean signal per bp', 16, top + h / 2, { ...small, fill: theme.fg, 'text-anchor': 'middle', transform: `rotate(-90 16 ${top + h / 2})` })

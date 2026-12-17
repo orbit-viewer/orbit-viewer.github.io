@@ -58,3 +58,19 @@ test('CSV has one row per bin, with the bin centre in bp from the anchor', () =>
   const csv = toCsv([{ name: 'ctrl, 1', sense: Float64Array.of(1, 2), antisense: Float64Array.of(3, 4) }], { up: 10, down: 10, bin: 10 })
   assert.equal(csv, 'position,"ctrl, 1 sense","ctrl, 1 antisense"\n-5,1,3\n5,2,4\n')
 })
+
+import { axisTicks } from '../src/metagene-ui.js'
+test('axis labels never overlap, however lopsided the window', () => {
+  for (const [up, down] of [[500, 1000], [100, 20000], [20000, 100], [0, 5000], [5000, 0], [10, 50000], [1000, 1000]]) {
+    const ticks = axisTicks(up, down, 668, 'tss')
+    assert.ok(ticks.some((t) => t.bp === 0 && t.label === 'TSS'), `${up}/${down}: TSS is labelled`)
+    assert.ok(ticks.length >= 2, `${up}/${down}: has a scale`)
+    const boxes = ticks.map((t) => t.box).sort((a, b) => a[0] - b[0])
+    for (let i = 1; i < boxes.length; i++) assert.ok(boxes[i][0] >= boxes[i - 1][1], `${up}/${down}: ${ticks.map((t) => t.label).join(' | ')}`)
+    for (const [a, b] of boxes) assert.ok(a >= -0.01 && b <= 668.01, `${up}/${down}: inside the axis`)
+  }
+})
+test('the far end of a long side is labelled', () => {
+  assert.ok(axisTicks(20000, 100, 668, 'tes').some((t) => t.label === '−20 kb'))
+  assert.ok(axisTicks(100, 20000, 668, 'tss').some((t) => t.label === '+20 kb'))
+})
