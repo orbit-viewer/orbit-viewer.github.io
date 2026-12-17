@@ -53,3 +53,12 @@ test('a session stores the two samples by position and asks for no file', () => 
   assert.ok(sameTrack(s.tracks[2], t))
   assert.ok(!sameTrack(s.tracks[2], a))
 })
+
+import { applyYMode } from '../src/draw.js'
+test('a ratio track follows the log and sqrt Y scale, in both directions', () => {
+  const t = createRatioTrack({ a: { id: 1, name: 'HS' }, b: { id: 2, name: 'ctrl' }, side: 'plus' })
+  const band = { track: t }
+  prepareSignalBands([band], [t], new Map([[t.id, { bins: bins(1, -1) }]]))
+  applyYMode(band, { lo: -4, hi: 4 }, 'sqrt')
+  assert.deepEqual(band.layers.map(([b]) => b.map((x) => x.value)), [[2, 0], [0, -2]])
+})
