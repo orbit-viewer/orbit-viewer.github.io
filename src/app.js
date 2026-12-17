@@ -47,7 +47,8 @@ import { createRatioTrack, sideBins, pseudocount, ratioBins } from './ratio.js'
 import { readText } from './read-text.js'
 import { layoutHits, genbankSequence } from './motif.js'
 import { createMotifTools } from './motif-tools.js'
-import { exportSvg, exportPng, exportHtml, exportName } from './export.js'
+import { exportSvg, exportPng, exportHtml, exportName, svgBlob, pngBlob, download } from './export.js'
+import { zip, batchName } from './zip.js'
 import { captureSession, parseSession, applySessionTracks, applySessionView, neededFiles, sameTrack } from './session.js'
 
 const $ = (id) => document.getElementById(id)
@@ -865,13 +866,17 @@ function searchFeatures(q) {
 }
 
 function goToFeature(f, pad) {
+  showRegion(f, pad)
+  requestRender()
+}
+
+function showRegion(f, pad) {
   const chrom = [...chromSelect.options].find((o) => normChrom(o.value) === normChrom(f.chrom))?.value ?? f.chrom
   if (!genome || genome.name !== chrom) {
     genome = resetView(createGenome(chromLengthFor(chrom) || f.chromLength || Math.max(f.start, f.end), chrom))
     chromSelect.value = chrom
   }
   genome = zoomToRange(genome, f.start, f.end, pad)
-  requestRender()
 }
 
 // Typed text -> { chrom, start, end }: coordinates, else the best matching feature; null if neither.
@@ -971,6 +976,7 @@ function openRatioDialog() {
 $('export-menu').addEventListener('click', (e) => {
   const kind = e.target.closest('[data-export]')?.dataset.export
   if (!kind || !genome) return
+  if (kind === 'batch') return openBatchDialog()
   const ext = kind.startsWith('png') ? 'png' : kind
   const dialog = $('export-dialog')
   const input = $('export-name')
@@ -987,6 +993,56 @@ $('export-menu').addEventListener('click', (e) => {
   }
   dialog.showModal()
 })
+// One figure per line (a gene or chr:start-end), with the current tracks and settings, in one zip.
+function openBatchDialog() {
+  $('batch-status').textContent = ''
+  $('batch-dialog').showModal()
+}
+let batchRun = 0
+async function runBatch() {
+  const lines = $('batch-list').value.split('\n').map((l) => l.trim()).filter(Boolean)
+  const note = (msg) => { $('batch-status').textContent = msg }
+  if (!lines.length) return note('Type at least one gene or region.')
+  // Check the whole list first, so a typo on line 19 is reported before anything is drawn.
+  const regions = []
+  const bad = []
+  for (const line of lines) {
+    try {
+      const f = findRegion(line, { exactName: true })
+      if (f) regions.push({ line, f })
+      else bad.push(line)
+    } catch { bad.push(line) }
+  }
+  if (bad.length) return note(`Not found, nothing exported: ${bad.join(', ')}`)
+  const kind = $('batch-format').value
+  const pad = clamp(Number($('batch-pad').value) || 0, 0, 500) / 100
+  const run = ++batchRun
+  const before = genome
+  $('batch-go').disabled = true
+  const files = []
+  try {
+    for (const [i, { line, f }] of regions.entries()) {
+      note(`Drawing ${i + 1} of ${regions.length}: ${line}`)
+      showRegion(f, f.typed ? 0 : pad)
+      await render()
+      if (run !== batchRun) return
+      const blob = kind === 'svg' ? svgBlob(svg) : await pngBlob(svg, 3)
+      files.push({ name: batchName(i, regions.length, line, kind), data: new Uint8Array(await blob.arrayBuffer()) })
+    }
+    download(zip(files), 'orbit_figures.zip')
+    note(`Done: ${files.length} ${files.length === 1 ? 'figure' : 'figures'} in orbit_figures.zip`)
+  } catch (err) {
+    note(`Export failed: ${err.message}`)
+  } finally {
+    genome = before
+    if (genome) chromSelect.value = genome.name
+    $('batch-go').disabled = false
+    requestRender()
+  }
+}
+$('batch-go').addEventListener('click', runBatch)
+$('batch-close').addEventListener('click', () => $('batch-dialog').close())
+$('batch-dialog').addEventListener('close', () => { batchRun++ }) // closing cancels a running export
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 function patchSignals(fn) {
   const ids = new Set(targetSignals().map((t) => t.id))

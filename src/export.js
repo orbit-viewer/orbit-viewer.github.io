@@ -15,7 +15,7 @@ export function exportName(typed, ext, fallback) {
   return name || fallback
 }
 
-function download(blob, filename) {
+export function download(blob, filename) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = filename
@@ -23,8 +23,10 @@ function download(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
+export const svgBlob = (svgEl) => new Blob([serialize(svgEl)], { type: 'image/svg+xml' })
+
 export function exportSvg(svgEl, basename) {
-  download(new Blob([serialize(svgEl)], { type: 'image/svg+xml' }), `${basename}.svg`)
+  download(svgBlob(svgEl), `${basename}.svg`)
 }
 
 // One self-contained HTML file: the current view as inline SVG, no dependencies.
@@ -39,7 +41,11 @@ export function exportHtml(svgEl, basename) {
 }
 
 export async function exportPng(svgEl, basename, scale = 3) {
-  const url = URL.createObjectURL(new Blob([serialize(svgEl)], { type: 'image/svg+xml' }))
+  download(await pngBlob(svgEl, scale), `${basename}.png`)
+}
+
+export async function pngBlob(svgEl, scale = 3) {
+  const url = URL.createObjectURL(svgBlob(svgEl))
   const img = new Image()
   await new Promise((resolve, reject) => {
     img.onload = resolve
@@ -52,5 +58,6 @@ export async function exportPng(svgEl, basename, scale = 3) {
   canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
   URL.revokeObjectURL(url)
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
-  download(blob, `${basename}.png`)
+  if (!blob) throw new Error('could not rasterize the SVG')
+  return blob
 }

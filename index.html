@@ -216,6 +216,7 @@
         <button data-export="png">PNG<small>3×</small></button>
         <button data-export="png-hi">PNG, high resolution<small>6×</small></button>
         <button data-export="html">HTML<small>single shareable file</small></button>
+        <button data-export="batch">Several regions…<small>one figure per gene, in a zip</small></button>
       </div>
     </div>
     <button id="feature-btn" title="Send us an idea by email">Request a feature</button>
@@ -332,6 +333,18 @@
       <div class="hint">Adds a track with log2(treatment / control). Up means more signal in the treatment. OrbiT does not normalise, so both samples must already be on the same scale (CPM or spike-in).</div>
       <div class="actions"><button value="ok">Add track</button><button value="cancel">Cancel</button></div>
     </form>
+  </dialog>
+  <dialog id="batch-dialog">
+    <div class="tool-form">
+      <b>Export several regions</b>
+      <label>One gene or region per line
+        <textarea id="batch-list" rows="8" spellcheck="false" placeholder="MT-ND5&#10;MT-CO1&#10;chrM:1-2,000"></textarea></label>
+      <label>Format <select id="batch-format"><option value="png">PNG (3×)</option><option value="svg">SVG</option></select></label>
+      <label>Space on each side of a gene, % of its length <input id="batch-pad" type="number" min="0" max="500" value="25" /></label>
+      <div class="hint">Every figure uses the tracks and settings on screen now.</div>
+      <div id="batch-status" class="hint" role="status"></div>
+      <div class="actions"><button id="batch-go" type="button">Export zip</button><button id="batch-close" type="button">Close</button></div>
+    </div>
   </dialog>
   <dialog id="export-dialog">
     <form method="dialog">
