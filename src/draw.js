@@ -339,14 +339,14 @@ function drawSignalMarks(parent, track, band, genome, theme) {
   const { start: vs, span } = genome.view
   const mid = (inner + outer) / 2
   const { scale } = markStyle(track.signalSize)
-  const h = Math.min(6 * scale, outer - inner)
+  const h = Math.min(6 * scale, (outer - inner) / 2)
   const half = 3.5 * Math.sqrt(scale)
-  const offset = (track.signalHeight ?? 0) * ((outer - inner - h) / 2)
+  const offset = (track.signalHeight ?? 0) * ((outer - inner) / 2 - h)
   el('circle', { r: mid, fill: 'none', stroke: theme.fg, 'stroke-opacity': 0.6, 'stroke-width': 0.8 }, parent)
   let d = ''
   for (const f of track.features) {
     const dir = f.strand === '-' ? -1 : 1
-    const c = mid + dir * offset
+    const c = mid + dir * (offset + h / 2)
     const base = c + (dir * h) / 2
     for (const seg of visibleSegments(f, genome.length, vs, span)) {
       const a = relAngle((seg.rel0 + seg.rel1) / 2, span)

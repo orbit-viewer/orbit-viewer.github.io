@@ -275,19 +275,19 @@ function drawHoverMarks(parent, track, band, genome, x0, w, theme) {
 }
 
 // Motif hits as triangles on a line through the middle of the signal band: down for the plus strand,
-// up for the minus strand. At height 0 they sit on the line; raising it moves plus up and minus down.
+// up for the minus strand. At height 0 the tips touch the line; raising it moves plus up and minus down.
 function drawSignalMarks(parent, track, band, genome, x0, w, theme) {
   const { start: vs, span } = genome.view
   const mid = (band.top + band.bottom) / 2
   const { scale } = markStyle(track.signalSize)
-  const h = Math.min(7 * scale, band.bottom - band.top)
+  const h = Math.min(7 * scale, (band.bottom - band.top) / 2)
   const half = 4 * Math.sqrt(scale)
-  const offset = (track.signalHeight ?? 0) * ((band.bottom - band.top - h) / 2)
+  const offset = (track.signalHeight ?? 0) * ((band.bottom - band.top) / 2 - h)
   el('line', { x1: x0, y1: mid, x2: x0 + w, y2: mid, stroke: theme.fg, 'stroke-opacity': 0.6, 'stroke-width': 0.8 }, parent)
   let d = ''
   for (const f of track.features) {
     const dir = f.strand === '-' ? -1 : 1
-    const c = mid - dir * offset
+    const c = mid - dir * (offset + h / 2)
     for (const seg of visibleSegments(f, genome.length, vs, span)) {
       const x = xOf((seg.rel0 + seg.rel1) / 2, span, x0, w)
       d += `M${x - half},${c - (dir * h) / 2}h${2 * half}L${x},${c + (dir * h) / 2}Z`
