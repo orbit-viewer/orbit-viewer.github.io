@@ -173,7 +173,7 @@ export function drawLinear(root, { width, height, genome, tracks, data, theme, y
       for (const a of over) if (a.marks === 'hover') drawHoverMarks(bandG, a, band, genome, x0, w, theme)
       for (const a of over) if (a.marks === 'signal') drawSignalMarks(bandG, a, band, genome, x0, w, theme)
       for (const a of over) if (a.marks === 'lines' && !a.motif) offset += drawLineNames(bandG, a, band, genome, theme, x0, w, offset)
-      rangeLine = `${fmtVal(scale.lo)}…${fmtVal(scale.hi)}${Y_MODE_LABELS[ys.mode] && !track.ratio ? ` ${Y_MODE_LABELS[ys.mode]}` : ''}`
+      rangeLine = `${fmtVal(scale.lo)}…${fmtVal(scale.hi)}${Y_MODE_LABELS[ys.mode] ? ` ${Y_MODE_LABELS[ys.mode]}` : ''}`
       if (track.ratio) {
         text(bandG, '▲', x0 + 5, top + 12, { 'font-size': 9, fill: track.color })
         text(bandG, '▼', x0 + 5, bottom - 5, { 'font-size': 9, fill: track.colorMinus })

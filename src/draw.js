@@ -259,7 +259,7 @@ export function prepareSignalBands(bands, tracks, data) {
 // Log / sqrt Y: after the scale is known, move the values to their drawn height. Scales,
 // locks and axis labels stay in real units; `raw` keeps the real values for the tooltip.
 export function applyYMode(band, scale, mode) {
-  if (!mode || mode === 'linear' || band.track?.ratio) return
+  if (!mode || mode === 'linear') return
   const max = Math.max(Math.abs(scale.lo), Math.abs(scale.hi))
   const map = (bins) => bins.map((b) => ({ ...b, value: squash(b.value, max, mode) }))
   band.layers = band.layers.map(([bins, color]) => [map(bins), color])
