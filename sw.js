@@ -9,7 +9,7 @@ const FILES = [
   './', 'manifest.json', 'icon.svg', 'icon.png', 'icon-192.png', 'logo.svg', 'vendor/bbi.bundle.js',
   ...[
     'app', 'demo', 'draw-linear', 'draw', 'exons', 'export', 'feedback', 'genome', 'interaction',
-    'linear', 'motif-tools', 'motif', 'parse-annotation', 'parse-bigwig', 'pinch', 'read-text',
+    'linear', 'locus', 'motif-tools', 'motif', 'parse-annotation', 'parse-bigwig', 'pinch', 'read-text',
     'render', 'session', 'signal', 'tracks', 'twobit', 'ui',
   ].map((name) => `src/${name}.js`),
   ...[

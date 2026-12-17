@@ -144,7 +144,7 @@
     <button id="open-files">Open files…</button>
     <input id="file-input" type="file" multiple hidden accept=".bw,.bigwig,.bedgraph,.bdg,.bg,.fa,.fasta,.fna,.gz,.bed,.gtf,.gff,.gff3,.gb,.gbk,.gbff,.genbank" />
     <button id="fetch-annotation" title="Download a GenBank annotation from NCBI by accession or name">Fetch annotation…</button>
-    <input id="search" list="search-list" type="search" placeholder="Search feature (/)" title="Find a gene or feature by name (/)" autocomplete="off" />
+    <input id="search" list="search-list" type="search" placeholder="Gene or chr:start-end (/)" title="Find a gene by name, or go to coordinates like chr6:31,827,000-31,831,000 (/)" autocomplete="off" />
     <datalist id="search-list"></datalist>
     <select id="chrom" title="Chromosome" hidden></select>
     <span class="spacer"></span>
@@ -230,7 +230,7 @@
         <b>Touch</b><br />
         pinch: zoom · drag: pan (rotate in circular view) · tap a feature: zoom to it<br />
         <b>Keyboard</b><br />
-        <kbd>/</kbd> search · <kbd>R</kbd> reset view · <kbd>V</kbd> circular / linear · <kbd>?</kbd> this panel · <kbd>Esc</kbd> close<br />
+        <kbd>/</kbd> search a gene or go to <code>chr:start-end</code> · <kbd>R</kbd> reset view · <kbd>V</kbd> circular / linear · <kbd>?</kbd> this panel · <kbd>Esc</kbd> close<br />
         <kbd>+</kbd> <kbd>-</kbd> or <kbd>z</kbd> <kbd>x</kbd> zoom in / out 25% · <kbd>←</kbd> <kbd>→</kbd> pan 12% (<kbd>Shift</kbd> 50%)<br />
         <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>]</kbd> <kbd>[</kbd> Y scale up / down<br />
         <kbd>y</kbd> autoscale Y to this view and hold it (press again in a new place to refit) · <kbd>Shift</kbd>+<kbd>y</kbd> let Y follow the view again<br />

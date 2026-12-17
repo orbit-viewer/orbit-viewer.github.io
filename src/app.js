@@ -42,6 +42,7 @@ import { renderTrackPanel } from './ui.js'
 import { withExons } from './exons.js'
 import { attachFeedback } from './feedback.js'
 import { fetchDemoFiles } from './demo.js'
+import { parseLocus } from './locus.js'
 import { readText } from './read-text.js'
 import { layoutHits, genbankSequence } from './motif.js'
 import { createMotifTools } from './motif-tools.js'
@@ -836,14 +837,29 @@ function searchFeatures(q) {
   return hits.sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length).slice(0, 20).map((h) => h[1])
 }
 
-function goToFeature(f) {
+function goToFeature(f, pad) {
   const chrom = [...chromSelect.options].find((o) => normChrom(o.value) === normChrom(f.chrom))?.value ?? f.chrom
   if (!genome || genome.name !== chrom) {
     genome = resetView(createGenome(chromLengthFor(chrom) || f.chromLength || Math.max(f.start, f.end), chrom))
     chromSelect.value = chrom
   }
-  genome = zoomToRange(genome, f.start, f.end)
+  genome = zoomToRange(genome, f.start, f.end, pad)
   requestRender()
+}
+
+// Typed text -> { chrom, start, end }: coordinates, else the best matching feature; null if neither.
+function findRegion(text, { exactName = false } = {}) {
+  const chroms = [...chromSelect.options].map((o) => o.value)
+  if (genome && !chroms.includes(genome.name)) chroms.push(genome.name)
+  const locus = genome && parseLocus(text, chroms, genome.name)
+  if (locus) {
+    const length = chromLengthFor(locus.chrom) || genome.length
+    if (locus.start >= length) throw new Error(`${locus.chrom} is only ${length.toLocaleString('en-US')} bp long.`)
+    return { ...locus, end: Math.min(locus.end, length), typed: true }
+  }
+  const q = text.trim().toLowerCase()
+  const hits = q ? searchFeatures(q) : []
+  return hits.find((x) => x.name.toLowerCase() === q) ?? (exactName ? null : hits[0] ?? null)
 }
 
 searchBox.addEventListener('input', () => {
@@ -851,10 +867,15 @@ searchBox.addEventListener('input', () => {
     Object.assign(document.createElement('option'), { value: f.name, label: `${f.chrom}:${(f.start + 1).toLocaleString('en-US')}-${f.end.toLocaleString('en-US')}` })))
 })
 searchBox.addEventListener('change', () => {
-  const q = searchBox.value.trim().toLowerCase()
-  const f = q && (searchFeatures(q).find((x) => x.name.toLowerCase() === q) ?? searchFeatures(q)[0])
+  if (!searchBox.value.trim()) return
+  let f
+  try { f = findRegion(searchBox.value) } catch (err) { return showError(err.message) }
+  if (!f) return showError(`No feature matches "${searchBox.value}".`)
+  goToFeature(f, f.typed ? 0 : undefined) // typed coordinates are shown exactly, a gene with some room around it
   // Empty the box: re-picking the same name must still fire 'change' (e.g. after switching chromosome).
-  if (f) { goToFeature(f); searchBox.value = ''; searchList.replaceChildren(); searchBox.blur() } else if (q) showError(`No feature matches "${searchBox.value}".`)
+  searchBox.value = ''
+  searchList.replaceChildren()
+  searchBox.blur()
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); searchBox.focus() }
