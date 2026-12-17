@@ -1,6 +1,6 @@
 <h1><img src="logo.svg" alt="OrbiT" height="56" /></h1>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25092476.svg)](https://doi.org/10.5281/zenodo.25092476)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25092476-blue.svg)](https://doi.org/10.5281/zenodo.25092476)
 [![Tests](https://github.com/orbit-viewer/orbit-viewer.github.io/actions/workflows/test.yml/badge.svg)](https://github.com/orbit-viewer/orbit-viewer.github.io/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -31,6 +31,18 @@ OrbiT is a free genome viewer for strand-specific signal such as PRO-seq, with c
 2. Drop your files on the page, or click **Load demo data**.
 3. Scroll to zoom, drag to move, and type a gene or `chr:start-end` in the search box.
 4. Save your figure from the **Export** menu.
+
+## Use it as an app
+
+OrbiT can have its own icon and window, and opens without internet. Fetching genes or sequence still needs a connection.
+
+| You use | Do this once |
+| --- | --- |
+| Safari on Mac | Open [OrbiT](https://orbit-viewer.github.io/), then **File → Add to Dock** |
+| Chrome or Edge (Mac, Windows, Linux) | Open [OrbiT](https://orbit-viewer.github.io/), then click the install icon at the right of the address bar |
+| iPhone or iPad | Open [OrbiT](https://orbit-viewer.github.io/), then **Share → Add to Home Screen** |
+
+Updates arrive by themselves the next time you open it online.
 
 ## Supported files
 
