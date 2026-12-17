@@ -83,8 +83,8 @@ export function renderTrackPanel(panelEl, trackList, cb) {
     const height = h('input', { type: 'range', min: 0.3, max: 4, step: 0.1, value: track[sizeKey], title: sizeTitle })
     height.addEventListener('input', () => cb.onSlider(track.id, { [sizeKey]: Number(height.value) }))
     const opts = [h('div', { className: 'row small' }, sizeLabel, height)]
-    if (track.motif && drawn !== 'top' && drawn !== 'signal') {
-      const key = drawn === 'lines' ? 'markWidth' : 'width'
+    if (track.motif && drawn !== 'top') {
+      const key = { lines: 'markWidth', signal: 'signalWidth' }[drawn] ?? 'width'
       const width = h('input', { type: 'range', min: 1, max: 12, step: 0.2, value: track[key], title: 'Narrowest a hit is drawn, in pixels' })
       width.addEventListener('input', () => cb.onSlider(track.id, { [key]: Number(width.value) }))
       opts.push(h('div', { className: 'row small' }, 'width', width))
@@ -167,7 +167,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
           const seg = h('span', { className: 'seg', role: 'group', ariaLabel: 'Mark style' },
             option('top', 'Top', 'Marks along the top of the signal track'),
             option('lines', 'Lines', 'Full-height lines behind the signal'),
-            ...(track.motif ? [option('signal', 'On signal', 'Marks sitting on the signal where each hit is')] : []))
+            ...(track.motif ? [option('signal', 'On signal', 'Hits on a line through the middle of the signal track')] : []))
           card.append(h('div', { className: 'row small' }, 'marks', seg))
         }
       }

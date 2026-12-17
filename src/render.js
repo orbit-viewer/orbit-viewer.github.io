@@ -142,33 +142,6 @@ export function visibleSegments(feature, genomeLength, viewStart, span) {
   return out
 }
 
-// Where motif hits drawn "on signal" sit: one { rel, value, dir } per visible hit, `value` being the
-// host track's signal under the hit (the tallest bin, for a merged block) and `dir` the side of the
-// zero line. On a strand pair, forward hits take the plus signal and reverse hits the minus signal.
-export function signalMarkPoints(track, band, genome) {
-  const member = band.members?.find((m) => m.track.id === track.over)
-  if (!member) return []
-  const { start: vs, span } = genome.view
-  const paired = member.track.strand === 'paired'
-  const out = []
-  for (const f of track.features) {
-    const minus = paired && f.strand === '-'
-    const bins = !paired ? member.data.bins : minus ? member.data.minusBins : member.data.plusBins
-    if (!bins.length) continue
-    const size = bins[0].end - bins[0].start
-    const at = (bp) => Math.min(bins.length - 1, Math.max(0, Math.floor((bp - bins[0].start) / size)))
-    for (const seg of visibleSegments(f, genome.length, vs, span)) {
-      let peak = 0
-      for (let i = at(vs + seg.rel0), last = at(vs + seg.rel1 - 1e-6); i <= last; i++) {
-        if (Math.abs(bins[i].value) > Math.abs(peak)) peak = bins[i].value
-      }
-      const value = !paired ? peak : minus ? -Math.abs(peak) : Math.abs(peak)
-      out.push({ rel: (seg.rel0 + seg.rel1) / 2, value, dir: minus || value < 0 ? -1 : 1 })
-    }
-  }
-  return out
-}
-
 // 1, 2, 5 x 10^k step giving roughly `target` ticks over `span`.
 export function niceStep(span, target = 12) {
   const raw = span / target

@@ -9,7 +9,6 @@ import {
   zeroLineRadius,
   arcPath,
   visibleSegments,
-  signalMarkPoints,
   rulerTicks,
   niceStep,
   formatBp,
@@ -311,22 +310,25 @@ function drawMarks(parent, track, band, genome, offset, theme) {
   return named ? (track.laneCount || 1) * rowH : h
 }
 
-// Motif hits as triangles with their tip on the signal; kept inside the ring at the peaks.
+// Motif hits on a line round the middle of the signal ring, over the signal. The tip shows the strand.
 function drawSignalMarks(parent, track, band, genome, theme) {
   const { innerRadius: inner, outerRadius: outer } = band
-  const { lo, hi } = band.scale
-  const { scale } = markStyle(track.signalSize)
-  const h = Math.min(6 * scale, (outer - inner) / 2)
-  const half = 3.5 * Math.sqrt(scale)
-  const span = genome.view.span
+  const { start: vs, span } = genome.view
+  const mid = (inner + outer) / 2
+  const h = Math.min(8 * markStyle(track.signalSize).scale, outer - inner)
+  const min = ((track.signalWidth ?? 4) / (TAU * mid)) * span
+  el('circle', { r: mid, fill: 'none', stroke: theme.fg, 'stroke-opacity': 0.6, 'stroke-width': 0.8 }, parent)
   let d = ''
-  for (const { rel, value, dir } of signalMarkPoints(track, band, genome)) {
-    let tip = inner + ((Math.min(hi, Math.max(lo, value)) - lo) / (hi - lo)) * (outer - inner)
-    tip = dir > 0 ? Math.min(tip, outer - h) : Math.max(tip, inner + h)
-    const a = relAngle(rel, span)
-    const base = tip + dir * h
-    const da = half / base
-    d += `M${polar(tip, a)}L${polar(base, a - da)}L${polar(base, a + da)}Z`
+  for (const f of track.features) {
+    for (const seg of visibleSegments(f, genome.length, vs, span)) {
+      let { rel0, rel1 } = seg
+      if (rel1 - rel0 < min) {
+        const c = (rel0 + rel1) / 2
+        rel0 = Math.max(0, c - min / 2)
+        rel1 = Math.min(span, c + min / 2)
+      }
+      d += arcPath(rel0, rel1, span, mid - h / 2, mid + h / 2, f.strand)
+    }
   }
   if (d) el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6, 'stroke-linejoin': 'round', 'data-marks': 'signal' }, parent)
 }
