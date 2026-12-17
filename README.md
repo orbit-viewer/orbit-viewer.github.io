@@ -64,6 +64,10 @@ The DNA comes from the assembly you loaded with **Fetch annotation…** (downloa
 
 **Tools → Compare two samples…** adds a track with log2(treatment / control) for the plus strand, the minus strand or both added up. Both samples are read on the same bins, with one read per bin as pseudocount. They must already be on the same scale.
 
+## Metagene plot
+
+**Tools → Metagene plot…** averages every visible signal track around the gene starts (TSS) or ends (TES) of an annotation track, oriented 5′→3′. Stranded samples show sense signal above the axis and antisense below. Each distinct TSS or TES counts once, and genes whose window runs off the chromosome are left out. Save the plot as SVG or PNG, or the values as CSV.
+
 ## Find your way around
 
 Type a gene name in the search box, or coordinates such as `chr6:31,827,000-31,831,000` (1-based; without a chromosome the one on screen is used).

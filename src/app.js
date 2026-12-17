@@ -49,6 +49,7 @@ import { layoutHits, genbankSequence } from './motif.js'
 import { createMotifTools } from './motif-tools.js'
 import { exportSvg, exportPng, exportHtml, exportName, svgBlob, pngBlob, download } from './export.js'
 import { zip, batchName } from './zip.js'
+import { createMetagene } from './metagene-ui.js'
 import { captureSession, parseSession, applySessionTracks, applySessionView, neededFiles, sameTrack } from './session.js'
 
 const $ = (id) => document.getElementById(id)
@@ -956,6 +957,14 @@ $('tools-menu').addEventListener('click', (e) => {
   const tool = e.target.closest('[data-tool]')?.dataset.tool
   if (tool === 'motif') motifTools.open()
   if (tool === 'ratio') openRatioDialog()
+  if (tool === 'metagene') openMetagene()
+})
+const openMetagene = createMetagene({
+  samples: () => visibleTracksInOrder(trackList).filter((t) => t.type === 'signal' && bigWigHandles.has(t.id)).map((t) => ({ name: t.name, handle: bigWigHandles.get(t.id) })),
+  annotations: () => trackList.filter((t) => t.type === 'annotation' && !t.motif),
+  chromosome: () => genome?.name,
+  theme,
+  notify: showError,
 })
 function openRatioDialog() {
   const samples = trackList.filter((t) => t.type === 'signal' && bigWigHandles.has(t.id))

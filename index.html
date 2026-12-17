@@ -111,6 +111,9 @@
     .tool-form label { display: flex; flex-direction: column; gap: 4px; }
     .tool-form :is(select, textarea, input) { min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; }
     .tool-form .actions { display: flex; flex-direction: row-reverse; gap: 6px; }
+    #metagene-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; width: 800px; max-width: 94%; }
+    #metagene-dialog .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    #metagene-chart { display: none; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
     #session-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 340px; max-width: 90%; line-height: 1.8; }
     #session-files { list-style: none; padding: 0; margin: 8px 0; }
     #text-settings { border-top: 1px solid var(--line); margin-top: 4px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -199,6 +202,7 @@
       <div id="tools-menu" class="menu-list" hidden>
         <button data-tool="motif">Motif finder…</button>
         <button data-tool="ratio">Compare two samples…</button>
+        <button data-tool="metagene">Metagene plot…</button>
       </div>
     </div>
     <div class="menu">
@@ -344,6 +348,25 @@
       <div class="hint">Every figure uses the tracks and settings on screen now.</div>
       <div id="batch-status" class="hint" role="status"></div>
       <div class="actions"><button id="batch-go" type="button">Export zip</button><button id="batch-close" type="button">Close</button></div>
+    </div>
+  </dialog>
+  <dialog id="metagene-dialog">
+    <div class="tool-form">
+      <b>Metagene plot</b>
+      <div class="grid">
+        <label>Genes from <select id="metagene-genes"></select></label>
+        <label>Centred on <select id="metagene-anchor"><option value="tss">Gene start (TSS)</option><option value="tes">Gene end (TES)</option></select></label>
+        <label>Shortest gene to include, bp <input id="metagene-min" type="number" min="0" value="0" /></label>
+        <label>Upstream, bp <input id="metagene-up" type="number" min="0" value="500" /></label>
+        <label>Downstream, bp <input id="metagene-down" type="number" min="0" value="1000" /></label>
+        <label>Bin size, bp <input id="metagene-bin" type="number" min="1" value="10" /></label>
+      </div>
+      <label class="check"><span><input id="metagene-all" type="checkbox" /> all chromosomes (slower on large genomes)</span></label>
+      <div class="hint">Averages every visible signal track over the genes. Sense is the gene's own strand. OrbiT does not normalise, so samples must already be on the same scale.</div>
+      <svg id="metagene-chart" role="img" aria-label="Metagene plot"></svg>
+      <div id="metagene-save" hidden>Save as <button type="button" data-save="svg">SVG</button> <button type="button" data-save="png">PNG</button> <button type="button" data-save="csv">CSV</button></div>
+      <div id="metagene-status" class="hint" role="status"></div>
+      <div class="actions"><button id="metagene-go" type="button">Plot</button><button id="metagene-close" type="button">Close</button></div>
     </div>
   </dialog>
   <dialog id="export-dialog">
