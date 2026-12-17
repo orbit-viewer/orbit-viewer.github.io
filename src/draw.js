@@ -10,6 +10,7 @@ import {
   arcPath,
   visibleSegments,
   signalMarkPoints,
+  signalMarkPlace,
   rulerTicks,
   niceStep,
   formatBp,
@@ -356,26 +357,23 @@ function drawHoverMarks(parent, track, band, genome, theme) {
   if (d) el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6, 'stroke-linejoin': 'round', 'data-marks': 'hover' }, parent)
 }
 
-// Motif hits as triangles on a line round the middle of the signal ring: pointing in for the plus strand,
-// out for the minus strand. Raising the height moves plus outward and minus inward.
+// Motif hits as triangles on the signal ring's zero line; see signalMarkPlace.
 function drawSignalMarks(parent, track, band, genome, theme) {
   const { innerRadius: inner, outerRadius: outer } = band
   const { start: vs, span } = genome.view
-  const mid = (inner + outer) / 2
   const { scale } = markStyle(track.signalSize)
   const h = Math.min(6 * scale, (outer - inner) / 2)
   const half = 3.5 * Math.sqrt(scale)
-  const offset = (track.signalHeight ?? 0) * ((outer - inner) / 2 - h)
-  el('circle', { r: mid, fill: 'none', stroke: theme.fg, 'stroke-opacity': 0.6, 'stroke-width': 0.8 }, parent)
+  const place = (dir) => signalMarkPlace(band.scale, outer - inner, h, track.signalHeight ?? 0, dir)
+  el('circle', { r: inner + place(1).line, fill: 'none', stroke: theme.fg, 'stroke-opacity': 0.6, 'stroke-width': 0.8 }, parent)
   let d = ''
   for (const f of track.features) {
-    const dir = f.strand === '-' ? -1 : 1
-    const c = mid + dir * (offset + h / 2)
-    const base = c + (dir * h) / 2
+    const p = place(f.strand === '-' ? -1 : 1)
+    const base = inner + p.base
     for (const seg of visibleSegments(f, genome.length, vs, span)) {
       const a = relAngle((seg.rel0 + seg.rel1) / 2, span)
       const da = half / base
-      d += `M${polar(c - (dir * h) / 2, a)}L${polar(base, a - da)}L${polar(base, a + da)}Z`
+      d += `M${polar(inner + p.tip, a)}L${polar(base, a - da)}L${polar(base, a + da)}Z`
     }
   }
   if (d) el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6, 'stroke-linejoin': 'round', 'data-marks': 'signal' }, parent)

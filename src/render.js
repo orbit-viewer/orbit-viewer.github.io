@@ -197,3 +197,17 @@ export function rulerTicks(genomeLength, viewStart, span) {
   }
   return ticks
 }
+
+// Where a motif triangle drawn "on signal" goes, as heights from the bottom of the band (the inner
+// edge of a ring). A signal with a minus side has its line in the middle, plus hits above and minus
+// below. Without one the line is the baseline and both sit above it, plus pointing down, minus up.
+// lift: 0 = on the line .. 1 = at the edge of the band.
+export function signalMarkPlace(scale, size, h, lift, dir) {
+  if (scale.lo < 0) {
+    const line = size / 2
+    const tip = line + dir * lift * (size / 2 - h)
+    return { line, tip, base: tip + dir * h }
+  }
+  const low = lift * (size - h)
+  return dir > 0 ? { line: 0, tip: low, base: low + h } : { line: 0, tip: low + h, base: low }
+}

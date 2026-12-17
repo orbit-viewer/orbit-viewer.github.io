@@ -2,7 +2,7 @@
 // Same inputs and hit-test shape as drawScene: bands carry top/bottom (y) instead of radii.
 import { el, text, textScale, onColor, EXON_MIN_PX, haloLabel, fmtVal, prepareSignalBands, resolveScale, applyYMode, Y_MODE_LABELS, Y_HEADROOM } from './draw.js'
 import { ringOwners, splitMarks, markStyle } from './tracks.js'
-import { rulerTicks, niceStep, visibleSegments, signalMarkPoints } from './render.js'
+import { rulerTicks, niceStep, visibleSegments, signalMarkPoints, signalMarkPlace } from './render.js'
 import { BASE_VAR } from './signal.js'
 import { xOf, yOf, computeLinearBands, signalPathLinear, zeroLineY, featurePath, wrapName } from './linear.js'
 
@@ -279,23 +279,21 @@ function drawHoverMarks(parent, track, band, genome, x0, w, theme) {
   if (d) el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6, 'stroke-linejoin': 'round', 'data-marks': 'hover' }, parent)
 }
 
-// Motif hits as triangles on a line through the middle of the signal band: down for the plus strand,
-// up for the minus strand. At height 0 the tips touch the line; raising it moves plus up and minus down.
+// Motif hits as triangles on the signal band's zero line; see signalMarkPlace.
 function drawSignalMarks(parent, track, band, genome, x0, w, theme) {
   const { start: vs, span } = genome.view
-  const mid = (band.top + band.bottom) / 2
   const { scale } = markStyle(track.signalSize)
   const h = Math.min(7 * scale, (band.bottom - band.top) / 2)
   const half = 4 * Math.sqrt(scale)
-  const offset = (track.signalHeight ?? 0) * ((band.bottom - band.top) / 2 - h)
-  el('line', { x1: x0, y1: mid, x2: x0 + w, y2: mid, stroke: theme.fg, 'stroke-opacity': 0.6, 'stroke-width': 0.8 }, parent)
+  const place = (dir) => signalMarkPlace(band.scale, band.bottom - band.top, h, track.signalHeight ?? 0, dir)
+  const lineY = band.bottom - place(1).line
+  el('line', { x1: x0, y1: lineY, x2: x0 + w, y2: lineY, stroke: theme.fg, 'stroke-opacity': 0.6, 'stroke-width': 0.8 }, parent)
   let d = ''
   for (const f of track.features) {
-    const dir = f.strand === '-' ? -1 : 1
-    const c = mid - dir * (offset + h / 2)
+    const p = place(f.strand === '-' ? -1 : 1)
     for (const seg of visibleSegments(f, genome.length, vs, span)) {
       const x = xOf((seg.rel0 + seg.rel1) / 2, span, x0, w)
-      d += `M${x - half},${c - (dir * h) / 2}h${2 * half}L${x},${c + (dir * h) / 2}Z`
+      d += `M${x - half},${band.bottom - p.base}h${2 * half}L${x},${band.bottom - p.tip}Z`
     }
   }
   if (d) el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6, 'stroke-linejoin': 'round', 'data-marks': 'signal' }, parent)

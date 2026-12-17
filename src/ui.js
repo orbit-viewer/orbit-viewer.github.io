@@ -173,7 +173,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
           const seg = h('span', { className: 'seg', role: 'group', ariaLabel: 'Mark style' },
             option('top', 'Top', 'Marks along the top of the signal track'),
             option('lines', 'Lines', 'Full-height lines behind the signal'),
-            ...(track.motif ? [option('hover', 'Hover', 'Marks riding on the signal where each hit is'), option('signal', 'On signal', 'Marks on a line through the middle of the signal track')] : []))
+            ...(track.motif ? [option('hover', 'Hover', 'Marks riding on the signal where each hit is'), option('signal', 'On signal', 'Marks on the zero line of the signal track: the middle for stranded signal, the bottom otherwise')] : []))
           card.append(h('div', { className: 'row small' }, 'marks', seg))
         }
       }

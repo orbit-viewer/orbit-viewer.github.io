@@ -114,3 +114,20 @@ test('signalMarkPoints: a hit sits on the signal of its host track, minus hits o
   ])
   assert.deepEqual(signalMarkPoints({ over: 9, features }, single, genome), [])
 })
+
+import { signalMarkPlace } from '../src/render.js'
+// Heights from the bottom of a band 100 tall (from the inner edge of a ring), triangles 10 tall.
+const place = (lo, dir, lift = 0) => signalMarkPlace({ lo, hi: 5 }, 100, 10, lift, dir)
+test('motif marks on a stranded signal sit on the middle line, plus above and minus below', () => {
+  assert.deepEqual(place(-5, 1), { line: 50, tip: 50, base: 60 })
+  assert.deepEqual(place(-5, -1), { line: 50, tip: 50, base: 40 })
+  assert.deepEqual(place(-5, 1, 1), { line: 50, tip: 90, base: 100 })
+})
+test('motif marks on a signal with no minus side sit on the bottom line', () => {
+  assert.deepEqual(place(0, 1), { line: 0, tip: 0, base: 10 }) // plus points down
+  assert.deepEqual(place(0, -1), { line: 0, tip: 10, base: 0 }) // minus points up
+})
+test('the height slider lifts them as far as the top of the band', () => {
+  assert.deepEqual(place(0, 1, 1), { line: 0, tip: 90, base: 100 })
+  assert.deepEqual(place(0, -1, 1), { line: 0, tip: 100, base: 90 })
+})
