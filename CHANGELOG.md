@@ -11,7 +11,7 @@
 - Background grid lines are drawn in the curve style too.
 - Motif and other annotation tracks can be drawn on a signal track, as marks along the top or as lines.
 - Motif tracks have a width slider, so short hits can be drawn wider.
-- Motif hits can be drawn on the signal itself, on a line through the middle of the track.
+- Motif hits can be drawn on a signal track in two more ways: hovering on the trace, or as strand triangles on the track's centre line with a height slider.
 
 ### Fixed
 - Adding a signal file while a chromosome other than the first is shown no longer warns about a different genome length.

@@ -9,6 +9,7 @@ import {
   zeroLineRadius,
   arcPath,
   visibleSegments,
+  signalMarkPoints,
   rulerTicks,
   niceStep,
   formatBp,
@@ -193,6 +194,7 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
       }
       let offset = 0
       for (const a of over) if (a.marks === 'top') offset += drawMarks(bandG, a, band, genome, offset, theme) + 1
+      for (const a of over) if (a.marks === 'hover') drawHoverMarks(bandG, a, band, genome, theme)
       for (const a of over) if (a.marks === 'signal') drawSignalMarks(bandG, a, band, genome, theme)
       for (const a of over) if (a.marks === 'lines' && !a.motif) offset += drawLineNames(bandG, a, band, genome, theme, offset)
     }
@@ -310,24 +312,46 @@ function drawMarks(parent, track, band, genome, offset, theme) {
   return named ? (track.laneCount || 1) * rowH : h
 }
 
-// Motif hits on a line round the middle of the signal ring, over the signal. The tip shows the strand.
+// Motif hits as triangles with their tip on the signal; kept inside the ring at the peaks.
+function drawHoverMarks(parent, track, band, genome, theme) {
+  const { innerRadius: inner, outerRadius: outer } = band
+  const { lo, hi } = band.scale
+  const { scale } = markStyle(track.hoverSize)
+  const h = Math.min(6 * scale, (outer - inner) / 2)
+  const half = 3.5 * Math.sqrt(scale)
+  const span = genome.view.span
+  let d = ''
+  for (const { rel, value, dir } of signalMarkPoints(track, band, genome)) {
+    let tip = inner + ((Math.min(hi, Math.max(lo, value)) - lo) / (hi - lo)) * (outer - inner)
+    tip = dir > 0 ? Math.min(tip, outer - h) : Math.max(tip, inner + h)
+    const a = relAngle(rel, span)
+    const base = tip + dir * h
+    const da = half / base
+    d += `M${polar(tip, a)}L${polar(base, a - da)}L${polar(base, a + da)}Z`
+  }
+  if (d) el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6, 'stroke-linejoin': 'round', 'data-marks': 'hover' }, parent)
+}
+
+// Motif hits as triangles on a line round the middle of the signal ring: pointing in for the plus strand,
+// out for the minus strand. Raising the height moves plus outward and minus inward.
 function drawSignalMarks(parent, track, band, genome, theme) {
   const { innerRadius: inner, outerRadius: outer } = band
   const { start: vs, span } = genome.view
   const mid = (inner + outer) / 2
-  const h = Math.min(8 * markStyle(track.signalSize).scale, outer - inner)
-  const min = ((track.signalWidth ?? 4) / (TAU * mid)) * span
+  const { scale } = markStyle(track.signalSize)
+  const h = Math.min(6 * scale, outer - inner)
+  const half = 3.5 * Math.sqrt(scale)
+  const offset = (track.signalHeight ?? 0) * ((outer - inner - h) / 2)
   el('circle', { r: mid, fill: 'none', stroke: theme.fg, 'stroke-opacity': 0.6, 'stroke-width': 0.8 }, parent)
   let d = ''
   for (const f of track.features) {
+    const dir = f.strand === '-' ? -1 : 1
+    const c = mid + dir * offset
+    const base = c + (dir * h) / 2
     for (const seg of visibleSegments(f, genome.length, vs, span)) {
-      let { rel0, rel1 } = seg
-      if (rel1 - rel0 < min) {
-        const c = (rel0 + rel1) / 2
-        rel0 = Math.max(0, c - min / 2)
-        rel1 = Math.min(span, c + min / 2)
-      }
-      d += arcPath(rel0, rel1, span, mid - h / 2, mid + h / 2, f.strand)
+      const a = relAngle((seg.rel0 + seg.rel1) / 2, span)
+      const da = half / base
+      d += `M${polar(c - (dir * h) / 2, a)}L${polar(base, a - da)}L${polar(base, a + da)}Z`
     }
   }
   if (d) el('path', { d, fill: track.color, stroke: theme.bg, 'stroke-width': 0.6, 'stroke-linejoin': 'round', 'data-marks': 'signal' }, parent)

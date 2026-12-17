@@ -76,6 +76,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
     const drawn = track.type !== 'annotation' ? null : sorted.some((o) => o.type === 'signal' && o.id === track.over) ? track.marks : 'own'
     const [sizeKey, sizeLabel, sizeTitle] = {
       top: ['markSize', 'size', 'Size of the marks'],
+      hover: ['hoverSize', 'size', 'Size of the marks'],
       signal: ['signalSize', 'size', 'Size of the marks'],
       lines: ['markIntensity', 'intensity', 'Line colour strength'],
       own: ['weight', 'height', 'Track height'],
@@ -83,8 +84,13 @@ export function renderTrackPanel(panelEl, trackList, cb) {
     const height = h('input', { type: 'range', min: 0.3, max: 4, step: 0.1, value: track[sizeKey], title: sizeTitle })
     height.addEventListener('input', () => cb.onSlider(track.id, { [sizeKey]: Number(height.value) }))
     const opts = [h('div', { className: 'row small' }, sizeLabel, height)]
-    if (track.motif && drawn !== 'top') {
-      const key = { lines: 'markWidth', signal: 'signalWidth' }[drawn] ?? 'width'
+    if (drawn === 'signal') {
+      const lift = h('input', { type: 'range', min: 0, max: 1, step: 0.02, value: track.signalHeight, title: '0 = on the line; higher moves plus-strand hits up and minus-strand hits down' })
+      lift.addEventListener('input', () => cb.onSlider(track.id, { signalHeight: Number(lift.value) }))
+      opts.push(h('div', { className: 'row small' }, 'height', lift))
+    }
+    if (track.motif && ['own', 'lines', null].includes(drawn)) {
+      const key = drawn === 'lines' ? 'markWidth' : 'width'
       const width = h('input', { type: 'range', min: 1, max: 12, step: 0.2, value: track[key], title: 'Narrowest a hit is drawn, in pixels' })
       width.addEventListener('input', () => cb.onSlider(track.id, { [key]: Number(width.value) }))
       opts.push(h('div', { className: 'row small' }, 'width', width))
@@ -167,7 +173,7 @@ export function renderTrackPanel(panelEl, trackList, cb) {
           const seg = h('span', { className: 'seg', role: 'group', ariaLabel: 'Mark style' },
             option('top', 'Top', 'Marks along the top of the signal track'),
             option('lines', 'Lines', 'Full-height lines behind the signal'),
-            ...(track.motif ? [option('signal', 'On signal', 'Hits on a line through the middle of the signal track')] : []))
+            ...(track.motif ? [option('hover', 'Hover', 'Marks riding on the signal where each hit is'), option('signal', 'On signal', 'Marks on a line through the middle of the signal track')] : []))
           card.append(h('div', { className: 'row small' }, 'marks', seg))
         }
       }
