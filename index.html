@@ -119,6 +119,9 @@
     .tool-form .actions { display: flex; flex-direction: row-reverse; gap: 6px; }
     #metagene-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; width: 800px; max-width: 94%; }
     #metagene-dialog .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    #metagene-dialog fieldset { border: 1px solid var(--line); border-radius: 5px; margin: 0; padding: 4px 8px 6px; min-width: 0; }
+    #metagene-samples { display: flex; flex-direction: column; gap: 4px; max-height: 8.5em; overflow-y: auto; }
+    #metagene-samples label { flex-direction: row; align-items: center; gap: 6px; overflow-wrap: anywhere; }
     #metagene-chart { display: none; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
     #session-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 340px; max-width: 90%; line-height: 1.8; }
     #session-files { list-style: none; padding: 0; margin: 8px 0; }
@@ -367,8 +370,9 @@
         <label>Downstream, bp <input id="metagene-down" type="number" min="0" value="1000" /></label>
         <label>Bin size, bp <input id="metagene-bin" type="number" min="1" value="10" /></label>
       </div>
+      <fieldset><legend>Tracks</legend><div id="metagene-samples"></div></fieldset>
       <label class="check"><span><input id="metagene-all" type="checkbox" /> all chromosomes (slower on large genomes)</span></label>
-      <div class="hint">Averages every visible signal track over the genes. Sense is the gene's own strand. OrbiT does not normalise, so samples must already be on the same scale.</div>
+      <div class="hint">Averages each ticked track over the genes. Sense is the gene's own strand. OrbiT does not normalise, so samples must already be on the same scale.</div>
       <svg id="metagene-chart" role="img" aria-label="Metagene plot"></svg>
       <div id="metagene-save" hidden>Save as <button type="button" data-save="svg">SVG</button> <button type="button" data-save="png">PNG</button> <button type="button" data-save="csv">CSV</button></div>
       <div id="metagene-status" class="hint" role="status"></div>

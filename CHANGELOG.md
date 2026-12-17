@@ -6,7 +6,7 @@
 - Linear, square-root and log Y scale (`l`).
 - **Tools → Compare two samples…**: a log2(treatment / control) track.
 - **Export → Several regions…**: one figure per gene or region, in a zip.
-- **Tools → Metagene plot…**: average signal around gene starts or ends, with SVG, PNG and CSV export.
+- **Tools → Metagene plot…**: average signal around gene starts or ends for the tracks you tick, with SVG, PNG and CSV export.
 - Installable as an app, and works offline.
 - Export asks for a file name; leaving it empty keeps the default.
 - Overlaid tracks show a colour key in the linear view and its exports.

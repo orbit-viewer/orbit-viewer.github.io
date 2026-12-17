@@ -33,6 +33,10 @@ export function axisTicks(up, down, w, kind) {
   return out
 }
 
+// The samples to plot. `choices` maps a track id to what was ticked by hand; a track
+// that was never touched is plotted if it is visible.
+export const tickedSamples = (samples, choices) => samples.filter((s) => choices.get(s.id) ?? s.visible)
+
 export function drawProfile(svg, series, opt, { kind, theme }) {
   svg.replaceChildren()
   const W = 760
@@ -80,13 +84,29 @@ export function drawProfile(svg, series, opt, { kind, theme }) {
   })
 }
 
-// ctx: { samples() -> [{ name, handle }], annotations() -> [track], chromosome() -> name, theme(), notify(message) }
+// ctx: { samples() -> [{ id, name, visible, handle }], annotations() -> [track], chromosome() -> name, theme(), notify(message) }
 export function createMetagene(ctx) {
   const dialog = $('metagene-dialog')
   const chart = $('metagene-chart')
   const note = (msg) => { $('metagene-status').textContent = msg }
   let run = 0
   let result = null
+  const choices = new Map()
+  let running = false
+
+  const canPlot = () => { $('metagene-go').disabled = running || !tickedSamples(ctx.samples(), choices).length }
+  function listSamples() {
+    const samples = ctx.samples()
+    const on = new Set(tickedSamples(samples, choices))
+    $('metagene-samples').replaceChildren(...samples.map((s) => {
+      const label = document.createElement('label')
+      const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: on.has(s) })
+      box.addEventListener('change', () => { choices.set(s.id, box.checked); canPlot() })
+      label.append(box, s.name)
+      return label
+    }))
+    canPlot()
+  }
 
   function showResult(on) {
     chart.style.display = on ? 'block' : 'none'
@@ -95,7 +115,7 @@ export function createMetagene(ctx) {
 
   async function compute() {
     const track = ctx.annotations().find((t) => t.id === Number($('metagene-genes').value))
-    const samples = ctx.samples()
+    const samples = tickedSamples(ctx.samples(), choices)
     if (!track || !samples.length) return
     const num = (id) => Math.round(Number($(id).value))
     const [up, down, bin] = ['metagene-up', 'metagene-down', 'metagene-bin'].map(num)
@@ -110,7 +130,8 @@ export function createMetagene(ctx) {
     const id = ++run
     const opt = { up, down, bin }
     showResult(false)
-    $('metagene-go').disabled = true
+    running = true
+    canPlot()
     const series = []
     try {
       for (const [i, s] of samples.entries()) {
@@ -131,13 +152,13 @@ export function createMetagene(ctx) {
     } catch (err) {
       note(`Couldn't compute the profile: ${err.message}`)
     } finally {
-      if (id === run) $('metagene-go').disabled = false
+      if (id === run) { running = false; canPlot() }
     }
   }
 
   $('metagene-go').addEventListener('click', compute)
   $('metagene-close').addEventListener('click', () => dialog.close())
-  dialog.addEventListener('close', () => { run++; $('metagene-go').disabled = false }) // closing cancels
+  dialog.addEventListener('close', () => { run++; running = false; canPlot() }) // closing cancels
   $('metagene-save').addEventListener('click', async (e) => {
     const kind = e.target.dataset.save
     if (!kind || !result) return
@@ -151,6 +172,7 @@ export function createMetagene(ctx) {
     const tracks = ctx.annotations()
     if (!ctx.samples().length || !tracks.length) return ctx.notify('Open at least one signal sample and a gene annotation first.')
     $('metagene-genes').replaceChildren(...tracks.map((t) => new Option(t.name, t.id)))
+    listSamples()
     note('')
     showResult(false)
     dialog.showModal()

@@ -960,7 +960,7 @@ $('tools-menu').addEventListener('click', (e) => {
   if (tool === 'metagene') openMetagene()
 })
 const openMetagene = createMetagene({
-  samples: () => visibleTracksInOrder(trackList).filter((t) => t.type === 'signal' && bigWigHandles.has(t.id)).map((t) => ({ name: t.name, handle: bigWigHandles.get(t.id) })),
+  samples: () => [...trackList].sort((a, b) => a.order - b.order).filter((t) => t.type === 'signal' && bigWigHandles.has(t.id)).map((t) => ({ id: t.id, name: t.name, visible: t.visible, handle: bigWigHandles.get(t.id) })),
   annotations: () => trackList.filter((t) => t.type === 'annotation' && !t.motif),
   chromosome: () => genome?.name,
   theme,

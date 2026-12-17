@@ -74,3 +74,18 @@ test('the far end of a long side is labelled', () => {
   assert.ok(axisTicks(20000, 100, 668, 'tes').some((t) => t.label === '−20 kb'))
   assert.ok(axisTicks(100, 20000, 668, 'tss').some((t) => t.label === '+20 kb'))
 })
+
+import { tickedSamples } from '../src/metagene-ui.js'
+const loaded = [{ id: 1, name: 'PRO', visible: true }, { id: 2, name: 'mRNA', visible: true }, { id: 3, name: 'ATAC', visible: false }]
+test('before anything is ticked, the visible tracks are plotted', () => {
+  assert.deepEqual(tickedSamples(loaded, new Map()).map((s) => s.name), ['PRO', 'mRNA'])
+})
+test('an unticked track is left out', () => {
+  assert.deepEqual(tickedSamples(loaded, new Map([[2, false]])).map((s) => s.name), ['PRO'])
+})
+test('a hidden track can be ticked, and keeps its place in the list', () => {
+  assert.deepEqual(tickedSamples(loaded, new Map([[3, true], [1, false]])).map((s) => s.name), ['mRNA', 'ATAC'])
+})
+test('unticking everything leaves nothing to plot', () => {
+  assert.deepEqual(tickedSamples(loaded, new Map([[1, false], [2, false]])), [])
+})
