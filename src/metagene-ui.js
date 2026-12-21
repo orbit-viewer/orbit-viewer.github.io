@@ -73,7 +73,7 @@ export function drawProfile(svg, series, opt, { kind, theme }) {
     text(svg, 'antisense', left + 6, top + h - 7, small)
   }
   series.forEach((s, i) => {
-    const color = PALETTE[i % PALETTE.length]
+    const color = PALETTE[(i + 2) % PALETTE.length] // not the plus/minus strand colours (red, blue)
     for (const [values, sign] of [[s.sense, 1], [s.antisense, -1]]) {
       if (!values) continue
       const points = Array.from(values, (v, k) => `${x(-opt.up + (k + 0.5) * opt.bin).toFixed(1)},${y(sign * v).toFixed(1)}`).join(' ')
