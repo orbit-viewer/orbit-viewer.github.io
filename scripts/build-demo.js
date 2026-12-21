@@ -14,7 +14,7 @@ for (const [name, sample] of Object.entries(SAMPLES)) {
     const path = `${results}/05_normalized_tracks/${sample}/3p/${sample}.allMap.3p.${file}.cpm.bw`
     const features = await new BigWig({ filehandle: new LocalFile(path) }).getFeatures('chrM', 0, 16569, { scale: 1 })
     if (!features.length) throw new Error(`no chrM signal in ${path}`)
-    writeFileSync(`demo/${name}.${side}.bedGraph`,
+    writeFileSync(`demo/chrM/${name}.${side}.bedGraph`,
       features.map((f) => `chrM\t${f.start}\t${f.end}\t${Number(f.score.toPrecision(5))}\n`).join(''))
   }
 }
@@ -26,8 +26,8 @@ const get = async (url) => {
 }
 
 const { dna } = await (await get('https://api.genome.ucsc.edu/getData/sequence?genome=hs1;chrom=chrM')).json()
-writeFileSync('demo/hs1_chrM.fa', `>chrM\n${dna.toUpperCase().match(/.{1,60}/g).join('\n')}\n`)
+writeFileSync('demo/chrM/hs1_chrM.fa', `>chrM\n${dna.toUpperCase().match(/.{1,60}/g).join('\n')}\n`)
 
 const genbank = await (await get('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NC_012920.1&rettype=gb&retmode=text')).text()
-writeFileSync('demo/hs1_chrM_genes.bed', rcrsGenesToHs1(parseGenBank(genbank))
+writeFileSync('demo/chrM/hs1_chrM_genes.bed', rcrsGenesToHs1(parseGenBank(genbank))
   .map((g) => `chrM\t${g.start}\t${g.end}\t${g.name}\t0\t${g.strand}\n`).join(''))

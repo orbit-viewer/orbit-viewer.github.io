@@ -9,14 +9,14 @@ const FILES = [
   './', 'manifest.json', 'icon.svg', 'icon.png', 'icon-192.png', 'logo.svg', 'vendor/bbi.bundle.js',
   ...[
     'app', 'demo', 'draw-linear', 'draw', 'exons', 'export', 'feedback', 'genome', 'interaction',
-    'linear', 'locus', 'metagene', 'metagene-ui', 'motif-tools', 'motif', 'parse-annotation', 'parse-bigwig', 'pinch', 'read-text',
+    'counts', 'counts-ui', 'linear', 'locus', 'metagene', 'metagene-ui', 'motif-tools', 'motif', 'parse-annotation', 'parse-bigwig', 'pinch', 'read-text',
     'ratio', 'render', 'session', 'signal', 'tracks', 'twobit', 'ui', 'zip',
   ].map((name) => `src/${name}.js`),
   ...[
-    'hs1_chrM.fa', 'hs1_chrM_genes.bed',
+    'hs1_chrM.fa', 'hs1_chrM_genes.bed', // the small demo works offline; the 5 Mb one is fetched when asked for
     'K562_control.plus.bedGraph', 'K562_control.minus.bedGraph',
     'K562_heatshock_30min.plus.bedGraph', 'K562_heatshock_30min.minus.bedGraph',
-  ].map((name) => `demo/${name}`),
+  ].map((name) => `demo/chrM/${name}`),
 ]
 
 // 'no-cache' makes the browser check with the server instead of trusting its

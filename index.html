@@ -116,12 +116,19 @@
     .tool-form { display: flex; flex-direction: column; gap: 10px; }
     .tool-form label { display: flex; flex-direction: column; gap: 4px; }
     .tool-form :is(select, textarea, input) { min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; }
+    .tool-form [hidden] { display: none; }
     .tool-form .actions { display: flex; flex-direction: row-reverse; gap: 6px; }
     #metagene-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; width: 800px; max-width: 94%; }
     #metagene-dialog .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     #metagene-dialog fieldset { border: 1px solid var(--line); border-radius: 5px; margin: 0; padding: 4px 8px 6px; min-width: 0; }
     #metagene-samples { display: flex; flex-direction: column; gap: 4px; max-height: 8.5em; overflow-y: auto; }
     #metagene-samples label { flex-direction: row; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+    #counts-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; width: 640px; max-width: 94%; }
+    #counts-dialog .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    #counts-dialog fieldset { border: 1px solid var(--line); border-radius: 5px; margin: 0; padding: 4px 8px 6px; min-width: 0; }
+    #counts-samples { display: flex; flex-direction: column; gap: 4px; max-height: 8.5em; overflow-y: auto; }
+    #counts-samples label { flex-direction: row; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+    #counts-preview { font-size: 12px; border-collapse: collapse; } #counts-preview th, #counts-preview td { padding: 2px 8px; text-align: right; } #counts-preview caption { text-align: left; color: var(--muted); padding-bottom: 3px; }
     #metagene-chart { display: none; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
     #session-dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 340px; max-width: 90%; line-height: 1.8; }
     #session-files { list-style: none; padding: 0; margin: 8px 0; }
@@ -212,6 +219,7 @@
         <button data-tool="motif">Motif finder…</button>
         <button data-tool="ratio">Compare two samples…</button>
         <button data-tool="metagene">Metagene plot…</button>
+        <button data-tool="counts">Signal per gene…</button>
       </div>
     </div>
     <div class="menu">
@@ -239,7 +247,7 @@
     <div id="canvas-area">
       <div id="error-banner"></div>
       <div id="scroller"><svg id="canvas"><g id="viewport"></g><g id="overlay" pointer-events="none"></g><g id="selection" pointer-events="none"></g></svg></div>
-      <div id="empty"><p><b>OrbiT: a genome viewer in your browser</b><br />Circular and linear views of genome signal and genes, with a motif finder.<br />Your files are never uploaded.<br /><small>Free and open source, <a id="license-link" href="https://github.com/orbit-viewer/orbit-viewer.github.io/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></small><br /><br />Drop bigWig (.bw) and annotation (.bed / .gtf / .gff) files here<br />Plus/minus strand pairs (<code>x.plus.bw</code> + <code>x.minus.bw</code>) merge automatically<br /><br /><button id="load-demo" type="button">Load demo data</button><br /><small>Human mitochondrial PRO-seq, control and heat shock (GSE89230)</small></p></div>
+      <div id="empty"><p><b>OrbiT: a genome viewer in your browser</b><br />Circular and linear views of genome signal and genes, with a motif finder.<br />Your files are never uploaded.<br /><small>Free and open source, <a id="license-link" href="https://github.com/orbit-viewer/orbit-viewer.github.io/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></small><br /><br />Drop bigWig (.bw) and annotation (.bed / .gtf / .gff) files here<br />Plus/minus strand pairs (<code>x.plus.bw</code> + <code>x.minus.bw</code>) merge automatically<br /><br /><button id="load-demo" type="button">Load demo data</button><br /><small>5 Mb of human chr12 in K562: PRO-seq, HSF1 ChIP-seq, ATAC-seq and mRNA-seq, before and after heat shock</small><br /><small>or the <a id="load-demo-chrM" href="#" onclick="return false">circular mitochondrial genome</a></small></p></div>
       <div id="tooltip"></div>
       <div id="help" hidden>
         <h2>Help &amp; about <button id="help-close" style="float:right">×</button></h2>
@@ -377,6 +385,24 @@
       <div id="metagene-save" hidden>Save as <button type="button" data-save="svg">SVG</button> <button type="button" data-save="png">PNG</button> <button type="button" data-save="csv">CSV</button></div>
       <div id="metagene-status" class="hint" role="status"></div>
       <div class="actions"><button id="metagene-go" type="button">Plot</button><button id="metagene-close" type="button">Close</button></div>
+    </div>
+  </dialog>
+  <dialog id="counts-dialog">
+    <div class="tool-form">
+      <b>Signal per gene</b>
+      <div class="grid">
+        <label>Genes from <select id="counts-genes"></select></label>
+        <label>Count over <select id="counts-mode"><option value="gene">Whole gene</option><option value="exons">Exons (main transcript)</option><option value="tss">Window at the gene start</option></select></label>
+        <label class="counts-tss" hidden>Upstream, bp <input id="counts-up" type="number" min="0" value="50" /></label>
+        <label class="counts-tss" hidden>Downstream, bp <input id="counts-down" type="number" min="0" value="250" /></label>
+      </div>
+      <fieldset><legend>Tracks</legend><div id="counts-samples"></div></fieldset>
+      <label class="check"><span><input id="counts-all" type="checkbox" /> all chromosomes (slower on large genomes)</span></label>
+      <div class="hint">Adds up each ticked track over every gene, exactly, base by base. Sense is the gene's own strand. Values are in the file's units: OrbiT does not normalise, so use files already scaled (for example CPM) to compare samples. Exons need a GTF or GFF3 annotation; without transcripts the whole gene is counted.</div>
+      <table id="counts-preview" hidden></table>
+      <div id="counts-save" hidden><button type="button">Save CSV</button></div>
+      <div id="counts-status" class="hint" role="status"></div>
+      <div class="actions"><button id="counts-go" type="button">Count</button><button id="counts-close" type="button">Close</button></div>
     </div>
   </dialog>
   <dialog id="export-dialog">

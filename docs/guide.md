@@ -38,7 +38,7 @@ This opens OrbiT in your default browser (<http://localhost:8765>). If it does n
 
 ## Load data
 
-To try it first, click **Load demo data** on the start screen, or open <https://orbit-viewer.github.io/?demo>. It shows human mitochondrial PRO-seq before and after heat shock ([details](../demo/README.md)).
+To try it first, click **Load demo data** on the start screen, or open <https://orbit-viewer.github.io/?demo>. It shows 5 Mb of human chr12 in K562 (PRO-seq, HSF1 ChIP-seq, ATAC-seq and mRNA-seq, before and after heat shock); <https://orbit-viewer.github.io/?demo=chrM> shows mitochondrial PRO-seq on a circular genome ([details](../demo/README.md)).
 
 Drop files on the page, or click **Open files…**. You can mix types.
 
@@ -66,12 +66,16 @@ The DNA comes from the assembly you loaded with **Fetch annotation…** (downloa
 
 **Tools → Metagene plot…** averages signal around the gene starts (TSS) or ends (TES) of an annotation track, oriented 5′→3′. Tick the tracks to include; the visible ones start ticked. Stranded samples show sense signal above the axis and antisense below. Each distinct TSS or TES counts once, and genes whose window runs off the chromosome are left out. Save the plot as SVG or PNG, or the values as CSV.
 
+## Signal per gene
+
+**Tools → Signal per gene…** adds up each ticked track over every gene and saves a CSV, one row per gene: the whole gene, the exons of its main transcript (GTF or GFF3 annotation), or a window around the gene start (for example −50 to +250 bp for promoter-proximal pausing). Stranded samples give sense and antisense columns, and a sense signal per kb. The sums are exact and in the file's own units, so use files that are already scaled (for example CPM) when comparing samples. Genes without a strand are left out.
+
 ## Find your way around
 
 Type a gene name in the search box, or coordinates such as `chr6:31,827,000-31,831,000` (1-based; without a chromosome the one on screen is used).
 
 
-- **Circular view**. **View → Gene rings** sets how wide gene and motif rings are (normal, slim, or fill to use all the room). A legend at the top right gives each ring's colour and name, innermost first. bp 1 is marked, at 12 o'clock in the full view, and bp increases clockwise (hint in the centre). A live readout shows the position under the cursor, with the gene name when over one. When zoomed, a minimap at top left shows the current window as a highlighted arc; click it to jump.
+- **Circular view**. **View → Gene rings** sets how wide gene and motif rings are (normal, slim, or fill to use all the room). A legend at the top right gives each ring's colour and name, outermost first. bp 1 is marked, at 12 o'clock in the full view, and bp increases clockwise (hint in the centre). A live readout shows the position under the cursor, with the gene name when over one. When zoomed, a minimap at top left shows the current window as a highlighted arc; click it to jump.
 - **Linear view** (default). Switch with the circle/line button left of **View**, with `v`, or from the **View** menu. Ruler on top, tracks stacked below, strand pairs mirrored about a centre line. Panning and zooming stop at both sequence ends; to look across the join of a circular genome, use the circular view. Position is kept when you switch views (a window that crosses the join moves to fit inside the ends).
 
 | Action | Effect |

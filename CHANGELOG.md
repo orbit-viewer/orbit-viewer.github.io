@@ -7,6 +7,9 @@
 - **Tools → Compare two samples…**: a log2(treatment / control) track.
 - **Export → Several regions…**: one figure per gene or region, in a zip.
 - **Tools → Metagene plot…**: average signal around gene starts or ends for the tracks you tick, with SVG, PNG and CSV export.
+- **Tools → Signal per gene…**: signal summed over each gene, its exons or a window at its start, with CSV export.
+- Circular legend lists the rings outermost first.
+- Demo data is now 5 Mb of human chr12 (K562 PRO-seq, HSF1 ChIP-seq, ATAC-seq, mRNA-seq, before and after heat shock). The mitochondrial demo is at `?demo=chrM`.
 - Installable as an app, and works offline.
 - Export asks for a file name; leaving it empty keeps the default.
 - Overlaid tracks show a colour key in the linear view and its exports.

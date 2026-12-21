@@ -41,7 +41,7 @@ import { attachPinch } from './pinch.js'
 import { renderTrackPanel } from './ui.js'
 import { withExons } from './exons.js'
 import { attachFeedback } from './feedback.js'
-import { fetchDemoFiles } from './demo.js'
+import { fetchDemoFiles, DEMOS } from './demo.js'
 import { parseLocus } from './locus.js'
 import { createRatioTrack, sideBins, pseudocount, ratioBins } from './ratio.js'
 import { readText } from './read-text.js'
@@ -50,6 +50,7 @@ import { createMotifTools } from './motif-tools.js'
 import { exportSvg, exportPng, exportHtml, exportName, svgBlob, pngBlob, download } from './export.js'
 import { zip, batchName } from './zip.js'
 import { createMetagene } from './metagene-ui.js'
+import { createCounts } from './counts-ui.js'
 import { captureSession, parseSession, applySessionTracks, applySessionView, neededFiles, sameTrack } from './session.js'
 
 const $ = (id) => document.getElementById(id)
@@ -958,12 +959,19 @@ $('tools-menu').addEventListener('click', (e) => {
   if (tool === 'motif') motifTools.open()
   if (tool === 'ratio') openRatioDialog()
   if (tool === 'metagene') openMetagene()
+  if (tool === 'counts') openCounts()
 })
 const openMetagene = createMetagene({
   samples: () => [...trackList].sort((a, b) => a.order - b.order).filter((t) => t.type === 'signal' && bigWigHandles.has(t.id)).map((t) => ({ id: t.id, name: t.name, visible: t.visible, handle: bigWigHandles.get(t.id) })),
   annotations: () => trackList.filter((t) => t.type === 'annotation' && !t.motif),
   chromosome: () => genome?.name,
   theme,
+  notify: showError,
+})
+const openCounts = createCounts({
+  samples: () => [...trackList].sort((a, b) => a.order - b.order).filter((t) => t.type === 'signal' && bigWigHandles.has(t.id)).map((t) => ({ id: t.id, name: t.name, visible: t.visible, handle: bigWigHandles.get(t.id) })),
+  annotations: () => trackList.filter((t) => t.type === 'annotation' && !t.motif),
+  chromosome: () => genome?.name,
   notify: showError,
 })
 function openRatioDialog() {
@@ -1249,15 +1257,20 @@ $('ring-select').addEventListener('change', (e) => {
 })
 try { const saved = localStorage.getItem('orbit-rings'); if (saved) applyRingWidth(saved) } catch {}
 
-// Demo data: the button on the empty screen, or a link ending in ?demo.
-async function loadDemo() {
+// Demo data: the button on the empty screen, or a link ending in ?demo (the chr12 stretch) or ?demo=chrM.
+async function loadDemo(set = 'locus') {
   const button = $('load-demo')
   if (button.disabled) return
   button.disabled = true
   try {
-    await handleFiles(await fetchDemoFiles())
-    uniform.on = true // plus and minus get the same colours in both samples
-    setShared(true) // control and heat shock on one Y scale, so heights compare
+    await handleFiles(await fetchDemoFiles(set))
+    if (DEMOS[set]?.start) {
+      for (const t of trackList) { const [, color, minus] = DEMOS[set].colors.find(([key]) => t.name.includes(key)) ?? []; if (color) Object.assign(t, { color, colorMinus: minus ?? t.colorMinus }) }
+      goToFeature(findRegion(DEMOS[set].start))
+    } else {
+      uniform.on = true // plus and minus get the same colours in both samples
+      setShared(true) // control and heat shock on one Y scale, so heights compare
+    }
     rebuildPanel()
   } catch (err) {
     showError(`Couldn't load the demo data (${err.message})`)
@@ -1265,8 +1278,9 @@ async function loadDemo() {
     button.disabled = false
   }
 }
-$('load-demo').addEventListener('click', loadDemo)
-if (new URLSearchParams(location.search).has('demo')) loadDemo()
+$('load-demo').addEventListener('click', () => loadDemo())
+$('load-demo-chrM').addEventListener('click', () => loadDemo('chrM'))
+{ const q = new URLSearchParams(location.search); if (q.has('demo')) loadDemo(q.get('demo') || 'locus') }
 
 window.orbit = { get genome() { return genome }, get tracks() { return trackList }, handleFiles }
 

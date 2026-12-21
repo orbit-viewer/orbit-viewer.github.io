@@ -205,15 +205,15 @@ export function drawScene(root, { width, height, genome, tracks, data, theme, yS
   return scene
 }
 
-// Which ring is which: colour swatches and full names, in track order (innermost first).
+// Which ring is which: colour swatches and full names, outermost ring first.
 function drawLegend(root, bands, x, theme, marksOn, yMode) {
   if (!bands.length) return
   const g = el('g', { 'data-legend': '' }, root)
   const line = 14 * textScale
   let y = 20
-  text(g, `Rings, inner to outer${Y_MODE_LABELS[yMode] ? ` (${Y_MODE_LABELS[yMode]} scale)` : ''}`, x, y, { 'font-size': 10, fill: theme.muted })
+  text(g, `Rings, outer to inner${Y_MODE_LABELS[yMode] ? ` (${Y_MODE_LABELS[yMode]} scale)` : ''}`, x, y, { 'font-size': 10, fill: theme.muted })
   y += line + 2
-  for (const band of bands) {
+  for (const band of [...bands].reverse()) {
     const members = band.track.type === 'signal' ? [...band.members.map((m) => m.track), ...marksOn(band)] : [band.track]
     for (const t of members) {
       const colors = t.strand === 'paired' ? [t.color, t.colorMinus] : [t.color]

@@ -28,7 +28,7 @@ OrbiT is a free genome viewer for strand-specific signal such as PRO-seq, with c
 ## Quick start
 
 1. Open **[orbit-viewer.github.io](https://orbit-viewer.github.io/)**.
-2. Drop your files on the page, or click **Load demo data**.
+2. Drop your files on the page, or click **Load demo data** (5 Mb of K562 chr12; a circular mitochondrial demo is linked underneath).
 3. Scroll to zoom, drag to move, and type a gene or `chr:start-end` in the search box.
 4. Save your figure from the **Export** menu.
 
