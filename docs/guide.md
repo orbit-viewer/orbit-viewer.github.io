@@ -38,7 +38,7 @@ This opens OrbiT in your default browser (<http://localhost:8765>). If it does n
 
 ## Load data
 
-To try it first, click **Load demo data** on the start screen, or open <https://orbit-viewer.github.io/?demo>. It shows 5 Mb of human chr12 in K562 (PRO-seq, HSF1 ChIP-seq, ATAC-seq and mRNA-seq, before and after heat shock); <https://orbit-viewer.github.io/?demo=chrM> shows mitochondrial PRO-seq on a circular genome ([details](../demo/README.md)).
+To try it first, click **Load demo data** on the start screen, or open <https://orbit-viewer.github.io/?demo>. It shows 5 Mb of human chr12 in K562 (PRO-seq, HSF1 ChIP-seq, ATAC-seq and mRNA-seq, before and after heat shock); <https://orbit-viewer.github.io/?demo=chrM> shows mitochondrial PRO-seq on a circular genome ([details](../demo/README.md)). Both demos are also under **Session → Demo**.
 
 Drop files on the page, or click **Open files…**. You can mix types.
 

@@ -10,6 +10,7 @@
 - **Tools → Signal per gene…**: signal summed over each gene, its exons or a window at its start, with CSV export.
 - Metagene plot and Signal per gene: choose this chromosome, all, or type which (`chr1, 12, X`).
 - Circular legend lists the rings outermost first.
+- **Session → Demo** opens either demo at any time.
 - Demo data is now 5 Mb of human chr12 (K562 PRO-seq, HSF1 ChIP-seq, ATAC-seq, mRNA-seq, before and after heat shock). The mitochondrial demo is at `?demo=chrM`.
 - Installable as an app, and works offline.
 - Export asks for a file name; leaving it empty keeps the default.

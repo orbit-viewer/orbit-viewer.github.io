@@ -1279,6 +1279,11 @@ async function loadDemo(set = 'locus') {
   }
 }
 $('load-demo').addEventListener('click', () => loadDemo())
+for (const b of document.querySelectorAll('[data-demo]')) b.addEventListener('click', () => {
+  // A demo is a fresh start: reload the page on it, after asking if there is work on screen.
+  if (trackList.length && !confirm('Replace the current tracks with the demo data? Unsaved settings are lost.')) return
+  location.search = b.dataset.demo === 'locus' ? '?demo' : '?demo=chrM'
+})
 $('load-demo-chrM').addEventListener('click', () => loadDemo('chrM'))
 { const q = new URLSearchParams(location.search); if (q.has('demo')) loadDemo(q.get('demo') || 'locus') }
 
