@@ -74,3 +74,12 @@ test('compareChroms orders 1-22, then X, Y, M, then other contigs', async () => 
   assert.deepEqual(shuffled.sort(compareChroms), ['chr1', 'chr2', 'chr9', 'chr10', 'chr11', 'chr22', 'chrX', 'chrY', 'chrM', 'chrUn_x'])
   assert.deepEqual(['MT', '2', 'X', '1'].sort(compareChroms), ['1', '2', 'X', 'MT'])
 })
+
+test('main transcript: a curated RefSeq transcript beats a longer predicted one', async () => {
+  const { withExons } = await import('../src/exons.js')
+  const f = { chrom: 'c', name: 'G', start: 100, end: 900, strand: '-', transcripts: [
+    { id: 'XM_1.1', canonical: false, ex: [100, 300, 700, 900] },
+    { id: 'NM_1.1', canonical: false, ex: [100, 300, 700, 800] },
+  ] }
+  assert.equal(withExons([f], 'main')[0].end, 800)
+})

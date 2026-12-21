@@ -44,7 +44,7 @@ export function exonCollector() {
         const [chrom, tx] = key.split('\t')
         const gene = `${chrom}\t${t.gene ?? parents.get(key) ?? tx}`
         if (!byGene.has(gene)) byGene.set(gene, [])
-        byGene.get(gene).push({ canonical: t.canonical, ex: t.ex })
+        byGene.get(gene).push({ canonical: t.canonical, id: tx, ex: t.ex })
       }
       for (const f of features) {
         const list = byGene.get(f.key)
@@ -71,8 +71,13 @@ function merge(flat) {
 }
 
 const length = (t) => merge(t.ex).reduce((n, [s, e]) => n + e - s, 0)
-// The transcript Ensembl marks as canonical; files without the mark: the longest one.
-const mainOf = (list) => list.find((t) => t.canonical) ?? list.reduce((a, b) => (length(b) > length(a) ? b : a))
+// The transcript Ensembl marks as canonical. Files without the mark: the longest one, but a curated RefSeq
+// transcript (NM_, NR_) wins over a predicted one (XM_, XR_), whose start can sit kb upstream of the real one.
+const curated = (t) => /^N[MR]_/.test(t.id ?? '')
+const mainOf = (list) => {
+  const pool = list.some(curated) ? list.filter(curated) : list
+  return pool.find((t) => t.canonical) ?? pool.reduce((a, b) => (length(b) > length(a) ? b : a))
+}
 
 const shaped = (f, t) => {
   const exons = merge(t.ex)
