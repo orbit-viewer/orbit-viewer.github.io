@@ -4,11 +4,11 @@
 [![Tests](https://github.com/orbit-viewer/orbit-viewer.github.io/actions/workflows/test.yml/badge.svg)](https://github.com/orbit-viewer/orbit-viewer.github.io/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-OrbiT is a free genome viewer for strand-specific signal such as PRO-seq, with circular and linear views of the same data, from mitochondrial genomes to human chromosomes. It runs in your browser: nothing to install, no account, and your files are never uploaded.
+OrbiT is a free genome viewer and analysis tool for strand-specific signal such as PRO-seq, with circular and linear views of the same data, from mitochondrial genomes to human chromosomes. It runs in your browser: nothing to install, no account, and your files are never uploaded.
 
-### [Open OrbiT](https://orbit-viewer.github.io/) · [Try it with demo data](https://orbit-viewer.github.io/?demo) · [User guide](docs/guide.md)
+### [Open OrbiT](https://orbit-viewer.github.io/) · [Try it with demo data](https://orbit-viewer.github.io/?demo) (or the [circular mitochondrial genome](https://orbit-viewer.github.io/?demo=chrM)) · [User guide](docs/guide.md)
 
-![OrbiT showing strand-specific PRO-seq signal from human mitochondria before and after heat shock, with gene annotations](docs/img/orbit.png)
+![OrbiT showing the demo data at CDK4 on human chromosome 12: HSF1 ChIP-seq, ATAC-seq, PRO-seq and mRNA-seq in K562 cells, untreated and after heat shock, with gene annotations](docs/img/orbit.png)
 
 ## Features
 
@@ -16,6 +16,7 @@ OrbiT is a free genome viewer for strand-specific signal such as PRO-seq, with c
 - **Strand-aware signal**: plus and minus files pair automatically and draw as one mirrored track
 - **Compare samples** on a shared Y axis, overlaid, or as a log2 ratio track
 - **Metagene plots** around gene starts or ends, with CSV export
+- **Signal per gene**: signal summed over genes, exons or a window at the gene start, as a CSV table
 - **Motif finder** with IUPAC codes, shown on their own track or on the signal
 - **Gene annotations** from your files, UCSC, Ensembl or NCBI
 - **Figures for papers**: SVG, PNG or HTML, one at a time or a whole gene list at once
@@ -23,7 +24,7 @@ OrbiT is a free genome viewer for strand-specific signal such as PRO-seq, with c
 
 | Circular view | log2 ratio track | Metagene plot |
 | :---: | :---: | :---: |
-| <img src="docs/img/circular.png" width="270" alt="Circular view of the human mitochondrial genome" /> | <img src="docs/img/ratio.png" width="270" alt="Heat shock versus control as a log2 ratio track" /> | <img src="docs/img/metagene.png" width="270" alt="Sense and antisense signal averaged around transcription start sites" /> |
+| <img src="docs/img/circular.png" width="270" alt="Circular view of the human mitochondrial genome (demo=chrM)" /> | <img src="docs/img/ratio.png" width="270" alt="Heat shock versus control as a log2 ratio track (demo=chrM)" /> | <img src="docs/img/metagene.png" width="270" alt="Sense and antisense signal averaged around transcription start sites" /> |
 
 ## Quick start
 

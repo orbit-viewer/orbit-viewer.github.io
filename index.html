@@ -398,6 +398,7 @@
       <div class="grid">
         <label>Genes from <select id="counts-genes"></select></label>
         <label>Count over <select id="counts-mode"><option value="gene">Whole gene</option><option value="exons">Exons (main transcript)</option><option value="tss">Window at the gene start</option></select></label>
+        <label>Shortest gene to include, bp <input id="counts-min" type="number" min="0" value="0" /></label>
         <label class="counts-tss" hidden>Upstream, bp <input id="counts-up" type="number" min="0" value="50" /></label>
         <label class="counts-tss" hidden>Downstream, bp <input id="counts-down" type="number" min="0" value="250" /></label>
       </div>

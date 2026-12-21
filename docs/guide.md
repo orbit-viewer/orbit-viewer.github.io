@@ -68,7 +68,7 @@ The DNA comes from the assembly you loaded with **Fetch annotation…** (downloa
 
 ## Signal per gene
 
-**Tools → Signal per gene…** adds up each ticked track over every gene and saves a CSV, one row per gene: the whole gene, the exons of its main transcript (GTF or GFF3 annotation), or a window around the gene start (for example −50 to +250 bp for promoter-proximal pausing). Stranded samples give sense and antisense columns, and a sense signal per kb. The sums are exact and in the file's own units, so use files that are already scaled (for example CPM) when comparing samples. Chromosomes are chosen as in the metagene plot. Genes without a strand are left out.
+**Tools → Signal per gene…** adds up each ticked track over every gene and saves a CSV, one row per gene: the whole gene, the exons of its main transcript (GTF or GFF3 annotation), or a window around the gene start (for example −50 to +250 bp for promoter-proximal pausing). Stranded samples give sense and antisense columns, and a sense signal per kb. The sums are exact and in the file's own units, so use files that are already scaled (for example CPM) when comparing samples. Chromosomes and the shortest gene to include are set as in the metagene plot. Genes without a strand are left out.
 
 ## Find your way around
 

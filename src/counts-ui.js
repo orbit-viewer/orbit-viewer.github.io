@@ -54,7 +54,8 @@ export function createCounts(ctx) {
     if (mode === 'tss' && !(opt.up >= 0 && opt.down >= 0 && opt.up + opt.down > 0)) return note('Check the distances.')
     const chroms = picked(ctx.chromosome(), track.features.map((f) => f.chrom))
     if (chroms.missing.length) return note(`No genes on ${chroms.missing.join(', ')} in this annotation.`)
-    const list = track.features.filter((f) => chroms.test(f.chrom))
+    const minLength = Math.round(Number($('counts-min').value)) || 0
+    const list = track.features.filter((f) => f.end - f.start >= minLength && chroms.test(f.chrom))
     if (!list.length) return note('No genes on the chosen chromosomes.')
     const id = ++run
     running = true
