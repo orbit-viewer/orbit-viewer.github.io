@@ -379,7 +379,10 @@
         <label>Bin size, bp <input id="metagene-bin" type="number" min="1" value="10" /></label>
       </div>
       <fieldset><legend>Tracks</legend><div id="metagene-samples"></div></fieldset>
-      <label class="check"><span><input id="metagene-all" type="checkbox" /> all chromosomes (slower on large genomes)</span></label>
+      <div class="grid">
+        <label>Chromosomes <select id="metagene-chroms"><option value="this">This chromosome</option><option value="all">All (slower on large genomes)</option><option value="list">Type which…</option></select></label>
+        <label id="metagene-chroms-list-label" hidden>Which, e.g. chr1, 12, X <input id="metagene-chroms-list" type="text" placeholder="chr1, chr12, X" /></label>
+      </div>
       <div class="hint">Averages each ticked track over the genes. Sense is the gene's own strand. OrbiT does not normalise, so samples must already be on the same scale.</div>
       <svg id="metagene-chart" role="img" aria-label="Metagene plot"></svg>
       <div id="metagene-save" hidden>Save as <button type="button" data-save="svg">SVG</button> <button type="button" data-save="png">PNG</button> <button type="button" data-save="csv">CSV</button></div>
@@ -397,7 +400,10 @@
         <label class="counts-tss" hidden>Downstream, bp <input id="counts-down" type="number" min="0" value="250" /></label>
       </div>
       <fieldset><legend>Tracks</legend><div id="counts-samples"></div></fieldset>
-      <label class="check"><span><input id="counts-all" type="checkbox" /> all chromosomes (slower on large genomes)</span></label>
+      <div class="grid">
+        <label>Chromosomes <select id="counts-chroms"><option value="this">This chromosome</option><option value="all">All (slower on large genomes)</option><option value="list">Type which…</option></select></label>
+        <label id="counts-chroms-list-label" hidden>Which, e.g. chr1, 12, X <input id="counts-chroms-list" type="text" placeholder="chr1, chr12, X" /></label>
+      </div>
       <div class="hint">Adds up each ticked track over every gene, exactly, base by base. Sense is the gene's own strand. Values are in the file's units: OrbiT does not normalise, so use files already scaled (for example CPM) to compare samples. Exons need a GTF or GFF3 annotation; without transcripts the whole gene is counted.</div>
       <table id="counts-preview" hidden></table>
       <div id="counts-save" hidden><button type="button">Save CSV</button></div>

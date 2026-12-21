@@ -4,6 +4,7 @@ import { getBinnedValues } from './parse-bigwig.js'
 import { normChrom } from './parse-annotation.js'
 import { download } from './export.js'
 import { tickedSamples } from './metagene-ui.js'
+import { wireChromPick } from './chrom-pick.js'
 
 const $ = (id) => document.getElementById(id)
 const resolve = (sizes, name) => (name in sizes ? name : Object.keys(sizes).find((c) => normChrom(c) === normChrom(name)) ?? null)
@@ -16,6 +17,7 @@ export function createCounts(ctx) {
   let run = 0
   let running = false
   let result = null
+  const picked = wireChromPick('counts')
 
   const canRun = () => { $('counts-go').disabled = running || !tickedSamples(ctx.samples(), choices).length }
   const showTss = () => { for (const e of dialog.querySelectorAll('.counts-tss')) e.hidden = $('counts-mode').value !== 'tss' }
@@ -50,9 +52,10 @@ export function createCounts(ctx) {
     const mode = $('counts-mode').value
     const opt = { up: Math.round(Number($('counts-up').value)), down: Math.round(Number($('counts-down').value)) }
     if (mode === 'tss' && !(opt.up >= 0 && opt.down >= 0 && opt.up + opt.down > 0)) return note('Check the distances.')
-    const here = normChrom(ctx.chromosome() ?? '')
-    const list = track.features.filter((f) => $('counts-all').checked || normChrom(f.chrom) === here)
-    if (!list.length) return note('No genes on this chromosome.')
+    const chroms = picked(ctx.chromosome(), track.features.map((f) => f.chrom))
+    if (chroms.missing.length) return note(`No genes on ${chroms.missing.join(', ')} in this annotation.`)
+    const list = track.features.filter((f) => chroms.test(f.chrom))
+    if (!list.length) return note('No genes on the chosen chromosomes.')
     const id = ++run
     running = true
     canRun()

@@ -64,11 +64,11 @@ The DNA comes from the assembly you loaded with **Fetch annotation…** (downloa
 
 ## Metagene plot
 
-**Tools → Metagene plot…** averages signal around the gene starts (TSS) or ends (TES) of an annotation track, oriented 5′→3′. Tick the tracks to include; the visible ones start ticked. Stranded samples show sense signal above the axis and antisense below. Each distinct TSS or TES counts once, and genes whose window runs off the chromosome are left out. Save the plot as SVG or PNG, or the values as CSV.
+**Tools → Metagene plot…** averages signal around the gene starts (TSS) or ends (TES) of an annotation track, oriented 5′→3′. Choose the chromosomes (this one, all, or type which, for example `chr1, 12, X`) and tick the tracks to include; the visible ones start ticked. Stranded samples show sense signal above the axis and antisense below. Each distinct TSS or TES counts once, and genes whose window runs off the chromosome are left out. Save the plot as SVG or PNG, or the values as CSV.
 
 ## Signal per gene
 
-**Tools → Signal per gene…** adds up each ticked track over every gene and saves a CSV, one row per gene: the whole gene, the exons of its main transcript (GTF or GFF3 annotation), or a window around the gene start (for example −50 to +250 bp for promoter-proximal pausing). Stranded samples give sense and antisense columns, and a sense signal per kb. The sums are exact and in the file's own units, so use files that are already scaled (for example CPM) when comparing samples. Genes without a strand are left out.
+**Tools → Signal per gene…** adds up each ticked track over every gene and saves a CSV, one row per gene: the whole gene, the exons of its main transcript (GTF or GFF3 annotation), or a window around the gene start (for example −50 to +250 bp for promoter-proximal pausing). Stranded samples give sense and antisense columns, and a sense signal per kb. The sums are exact and in the file's own units, so use files that are already scaled (for example CPM) when comparing samples. Chromosomes are chosen as in the metagene plot. Genes without a strand are left out.
 
 ## Find your way around
 

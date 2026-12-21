@@ -5,6 +5,7 @@ import { normChrom } from './parse-annotation.js'
 import { el, text, fmtVal } from './draw.js'
 import { svgBlob, pngBlob, download } from './export.js'
 import { PALETTE } from './tracks.js'
+import { wireChromPick } from './chrom-pick.js'
 
 const $ = (id) => document.getElementById(id)
 const resolve = (sizes, name) => (name in sizes ? name : Object.keys(sizes).find((c) => normChrom(c) === normChrom(name)) ?? null)
@@ -92,6 +93,7 @@ export function createMetagene(ctx) {
   let run = 0
   let result = null
   const choices = new Map()
+  const picked = wireChromPick('metagene')
   let running = false
 
   const canPlot = () => { $('metagene-go').disabled = running || !tickedSamples(ctx.samples(), choices).length }
@@ -124,8 +126,9 @@ export function createMetagene(ctx) {
     if ((up + down) / bin > 5000) return note('That is more than 5,000 bins. Use a larger bin size.')
     const kind = $('metagene-anchor').value
     const minLength = num('metagene-min') || 0
-    const here = normChrom(ctx.chromosome() ?? '')
-    const list = anchors(track.features.filter((f) => f.end - f.start >= minLength && ($('metagene-all').checked || normChrom(f.chrom) === here)), kind)
+    const chroms = picked(ctx.chromosome(), track.features.map((f) => f.chrom))
+    if (chroms.missing.length) return note(`No genes on ${chroms.missing.join(', ')} in this annotation.`)
+    const list = anchors(track.features.filter((f) => f.end - f.start >= minLength && chroms.test(f.chrom)), kind)
     if (!list.length) return note('No genes with a strand match these settings.')
     const id = ++run
     const opt = { up, down, bin }
