@@ -16,7 +16,7 @@ test('every demo file exists and stays on chrM', () => {
       assert.ok(0 <= +start && +start < +end && +end <= 16569, `${name}: ${line}`)
     }
   }
-  assert.equal(text('hs1_chrM.fa').replace(/^>.*\n|\n/g, '').length, 16569)
+  assert.equal(text('chrM.fa').replace(/^>.*\n|\n/g, '').length, 16569)
 })
 
 test('demo signal files pair into one stranded track per sample', () => {
@@ -27,13 +27,13 @@ test('demo signal files pair into one stranded track per sample', () => {
 })
 
 test('demo annotation has the 37 mitochondrial genes', () => {
-  assert.equal(parseAnnotation(text('hs1_chrM_genes.bed'), 'hs1_chrM_genes.bed').length, 37)
+  assert.equal(parseAnnotation(text('chrM_genes.bed'), 'chrM_genes.bed').length, 37)
 })
 
 test('the chr12 demo has every file, all on chr12 inside the window, and genes with exons', () => {
   const dir = new URL('../demo/', import.meta.url)
   for (const name of DEMOS.locus.files) assert.ok(readFileSync(new URL(name, dir)).length > 0, name)
-  const genes = parseAnnotation(readFileSync(new URL('hs1_chr12_genes.gtf', dir), 'utf8'), 'hs1_chr12_genes.gtf')
+  const genes = parseAnnotation(readFileSync(new URL('RefSeq_genes_chr12.gtf', dir), 'utf8'), 'RefSeq_genes_chr12.gtf')
   assert.ok(genes.length > 100)
   assert.ok(genes.every((g) => g.chrom === 'chr12' && g.end > 54e6 && g.start < 59e6))
   const cdk4 = genes.find((g) => g.name === 'CDK4')

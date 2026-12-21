@@ -26,7 +26,7 @@ const jbUrl = (v, assembly, tracks) => `${JB}/${v}/index.html?config=config.json
 const pan = async (p) => { await p.mouse.move(1000, 300); await p.mouse.down(); await p.mouse.move(700, 300, { steps: 5 }); await p.mouse.up() }
 const orbit = (files) => ({
   load: async (p) => {
-    if (!files) return p.goto(`${ORBIT}?demo`)
+    if (!files) return p.goto(`${ORBIT}?demo=chrM`)
     await p.goto(ORBIT)
     await p.setInputFiles('#file-input', files.map((n) => `${DATA}/${n}.bw`))
   },

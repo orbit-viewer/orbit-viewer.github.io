@@ -45,17 +45,17 @@ def lift(path, name, to_src, from_src, sign=1):
         rows.append((x2, y2, sign * v)); last = y2
     write(rows, name)
 
-for tag, sample in (('NHS', 'no_heat_shock_0'), ('HS30', 'heat_shock_30')):
+for tag, sample, hsf in (('untreated', 'no_heat_shock_0', 'NHS'), ('heatshock', 'heat_shock_30', 'HS30')):
     for side in ('pos', 'neg'):
-        crop(f'{a.src}/proseq/{sample}_merged.3p.{side}.cpm.bw', f'K562_PROseq_{tag}.{"plus" if side == "pos" else "minus"}.bw')
-    crop(f'{a.src}/hsf1/K562_chm13v2_{tag}_HSF1.bigWig', f'K562_HSF1_{tag}.bw')
+        crop(f'{a.src}/proseq/{sample}_merged.3p.{side}.cpm.bw', f'K562_PRO-seq_{tag}.{"plus" if side == "pos" else "minus"}.bw')
+    crop(f'{a.src}/hsf1/K562_chm13v2_{hsf}_HSF1.bigWig', f'K562_HSF1_{tag}.bw')
 h38, h19, to38, to19 = chain('hs1ToHg38'), chain('hs1ToHg19'), chain('hg38ToHs1'), chain('hg19ToHs1')
-lift(f'{a.src}/atac/GSE154744_Normalized_ATACseq_K562_HSS_uC0_BRs.bigWig', 'K562_ATAC.bw', h19, to19)
-lift(f'{a.src}/mrna/ENCFF132DVY.bigWig', 'K562_mRNAseq.plus.bw', h38, to38)
-lift(f'{a.src}/mrna/ENCFF936DWS.bigWig', 'K562_mRNAseq.minus.bw', h38, to38, sign=-1)
+lift(f'{a.src}/atac/GSE154744_Normalized_ATACseq_K562_HSS_uC0_BRs.bigWig', 'K562_ATAC-seq.bw', h19, to19)
+lift(f'{a.src}/mrna/ENCFF132DVY.bigWig', 'K562_mRNA-seq.plus.bw', h38, to38)
+lift(f'{a.src}/mrna/ENCFF936DWS.bigWig', 'K562_mRNA-seq.minus.bw', h38, to38, sign=-1)
 
 n = 0
-with open(f'{a.out}/hs1_chr12_genes.gtf', 'w') as out:
+with open(f'{a.out}/RefSeq_genes_chr12.gtf', 'w') as out:
     for line in open(a.gtf):
         f = line.split('\t', 8)
         if f[0] == C and int(f[4]) > S and int(f[3]) <= E and f[2] in ('transcript', 'exon'):

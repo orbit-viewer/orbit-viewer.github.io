@@ -13,9 +13,9 @@ const FILES = [
     'ratio', 'render', 'session', 'signal', 'tracks', 'twobit', 'ui', 'zip',
   ].map((name) => `src/${name}.js`),
   ...[
-    'hs1_chrM.fa', 'hs1_chrM_genes.bed', // the small demo works offline; the 5 Mb one is fetched when asked for
-    'K562_control.plus.bedGraph', 'K562_control.minus.bedGraph',
-    'K562_heatshock_30min.plus.bedGraph', 'K562_heatshock_30min.minus.bedGraph',
+    'chrM.fa', 'chrM_genes.bed', // the small demo works offline; the 5 Mb one is fetched when asked for
+    'K562_PRO-seq_untreated.plus.bedGraph', 'K562_PRO-seq_untreated.minus.bedGraph',
+    'K562_PRO-seq_heatshock.plus.bedGraph', 'K562_PRO-seq_heatshock.minus.bedGraph',
   ].map((name) => `demo/chrM/${name}`),
 ]
 

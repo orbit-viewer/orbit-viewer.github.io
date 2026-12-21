@@ -4,20 +4,20 @@ export const DEMOS = {
   locus: {
     dir: '',
     start: 'CDK4', // gene the view opens on
-    colors: [['HSF1', '#2E8B57'], ['ATAC', '#D9A21B'], ['PROseq', '#d62728', '#1f77b4'], ['mRNAseq', '#d62728', '#1f77b4']], // name contains, plus colour, minus colour
+    colors: [['HSF1', '#2E8B57'], ['ATAC', '#D9A21B'], ['PRO-seq', '#d62728', '#1f77b4'], ['mRNA-seq', '#d62728', '#1f77b4']], // name contains, plus colour, minus colour
     files: [
-      'K562_PROseq_NHS.plus.bw', 'K562_PROseq_NHS.minus.bw', 'K562_PROseq_HS30.plus.bw', 'K562_PROseq_HS30.minus.bw',
-      'K562_HSF1_NHS.bw', 'K562_HSF1_HS30.bw', 'K562_ATAC-seq.bw', 'K562_mRNAseq.plus.bw', 'K562_mRNAseq.minus.bw',
-      'hs1_chr12_genes.gtf',
+      'K562_PRO-seq_untreated.plus.bw', 'K562_PRO-seq_untreated.minus.bw', 'K562_PRO-seq_heatshock.plus.bw', 'K562_PRO-seq_heatshock.minus.bw',
+      'K562_HSF1_untreated.bw', 'K562_HSF1_heatshock.bw', 'K562_ATAC-seq.bw', 'K562_mRNA-seq.plus.bw', 'K562_mRNA-seq.minus.bw',
+      'RefSeq_genes_chr12.gtf',
     ],
   },
   chrM: {
     dir: 'chrM/',
     start: null,
     files: [
-      'hs1_chrM.fa',
-      'K562_control.plus.bedGraph', 'K562_control.minus.bedGraph', 'K562_heatshock_30min.plus.bedGraph', 'K562_heatshock_30min.minus.bedGraph',
-      'hs1_chrM_genes.bed',
+      'chrM.fa',
+      'K562_PRO-seq_untreated.plus.bedGraph', 'K562_PRO-seq_untreated.minus.bedGraph', 'K562_PRO-seq_heatshock.plus.bedGraph', 'K562_PRO-seq_heatshock.minus.bedGraph',
+      'chrM_genes.bed',
     ],
   },
 }
